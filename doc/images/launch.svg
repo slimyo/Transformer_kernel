@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="339" viewBox="0 0 920 339" role="img"><title>并行度从哪里来？固定 B=4，32 个 Q 头，4 个 KV 头</title><rect width="920" height="339" rx="15" fill="#f2f6f9"/><g font-family="WenQuanYi Zen Hei, Microsoft YaHei, sans-serif">
+<text x="24" y="36" text-anchor="start" font-weight="700" font-size="21" fill="#153453">并行度从哪里来？固定 B=4，32 个 Q 头，4 个 KV 头</text>
+<text x="277.3333333333333" y="72" text-anchor="middle" font-weight="500" font-size="16" fill="#19324b">按谁分工</text>
+<text x="524.0" y="72" text-anchor="middle" font-weight="500" font-size="16" fill="#19324b">每份工作</text>
+<text x="770.6666666666666" y="72" text-anchor="middle" font-weight="500" font-size="16" fill="#19324b">独立任务数</text>
+<text x="22" y="109" text-anchor="start" font-weight="700" font-size="16" fill="#19324b">长提示</text>
+<rect x="154.0" y="85" width="242.66666666666666" height="40" rx="6" fill="#e0e9ff"/>
+<text x="275.3333333333333" y="110.1" text-anchor="middle" font-weight="500" font-size="15" fill="#204b97">每 64 个 Q 位置</text>
+<rect x="400.66666666666663" y="85" width="242.66666666666666" height="40" rx="6" fill="#e0e9ff"/>
+<text x="522.0" y="110.1" text-anchor="middle" font-weight="500" font-size="15" fill="#204b97">不同输出行</text>
+<rect x="647.3333333333333" y="85" width="242.66666666666666" height="40" rx="6" fill="#e0e9ff"/>
+<text x="768.6666666666666" y="110.1" text-anchor="middle" font-weight="500" font-size="15" fill="#204b97">随输入长度增加</text>
+<text x="22" y="160" text-anchor="start" font-weight="700" font-size="16" fill="#19324b">单步生成</text>
+<rect x="154.0" y="136" width="242.66666666666666" height="40" rx="6" fill="#dbeaea"/>
+<text x="275.3333333333333" y="161.1" text-anchor="middle" font-weight="500" font-size="15" fill="#006663">一个请求 × 一个 KV 头</text>
+<rect x="400.66666666666663" y="136" width="242.66666666666666" height="40" rx="6" fill="#dbeaea"/>
+<text x="522.0" y="161.1" text-anchor="middle" font-weight="500" font-size="15" fill="#006663">回答 8 个 Q 头</text>
+<rect x="647.3333333333333" y="136" width="242.66666666666666" height="40" rx="6" fill="#dbeaea"/>
+<text x="768.6666666666666" y="161.1" text-anchor="middle" font-weight="500" font-size="15" fill="#006663">4 × 4 = 16</text>
+<text x="22" y="211" text-anchor="start" font-weight="700" font-size="16" fill="#19324b">切成 13 段</text>
+<rect x="154.0" y="187" width="242.66666666666666" height="40" rx="6" fill="#edeafb"/>
+<text x="275.3333333333333" y="212.1" text-anchor="middle" font-weight="500" font-size="15" fill="#50378c">请求 × KV 头 × 段</text>
+<rect x="400.66666666666663" y="187" width="242.66666666666666" height="40" rx="6" fill="#edeafb"/>
+<text x="522.0" y="212.1" text-anchor="middle" font-weight="500" font-size="15" fill="#50378c">回答相同头的部分历史</text>
+<rect x="647.3333333333333" y="187" width="242.66666666666666" height="40" rx="6" fill="#edeafb"/>
+<text x="768.6666666666666" y="212.1" text-anchor="middle" font-weight="500" font-size="15" fill="#50378c">16 × 13 = 208</text>
+<text x="22" y="262" text-anchor="start" font-weight="700" font-size="16" fill="#19324b">合并</text>
+<rect x="154.0" y="238" width="242.66666666666666" height="40" rx="6" fill="#ffebcf"/>
+<text x="275.3333333333333" y="263.1" text-anchor="middle" font-weight="500" font-size="15" fill="#99410c">按输出头与列分工</text>
+<rect x="400.66666666666663" y="238" width="242.66666666666666" height="40" rx="6" fill="#ffebcf"/>
+<text x="522.0" y="263.1" text-anchor="middle" font-weight="500" font-size="15" fill="#99410c">合并 13 份归一结果</text>
+<rect x="647.3333333333333" y="238" width="242.66666666666666" height="40" rx="6" fill="#ffebcf"/>
+<text x="768.6666666666666" y="263.1" text-anchor="middle" font-weight="500" font-size="15" fill="#99410c">D128 每头 2 个 CTA</text>
+<text x="460" y="319" text-anchor="middle" font-weight="500" font-size="16" fill="#19324b">切段增加了并行任务，也产生中间写回、局部归一和第二次启动。</text>
+</g></svg>

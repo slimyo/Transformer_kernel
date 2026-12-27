@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="288" viewBox="0 0 920 288" role="img"><title>三种观测，三种不同的问题</title><rect width="920" height="288" rx="15" fill="#f2f6f9"/><g font-family="WenQuanYi Zen Hei, Microsoft YaHei, sans-serif">
+<text x="24" y="36" text-anchor="start" font-weight="700" font-size="21" fill="#153453">三种观测，三种不同的问题</text>
+<text x="277.3333333333333" y="72" text-anchor="middle" font-weight="500" font-size="16" fill="#19324b">开始</text>
+<text x="524.0" y="72" text-anchor="middle" font-weight="500" font-size="16" fill="#19324b">中间做什么</text>
+<text x="770.6666666666666" y="72" text-anchor="middle" font-weight="500" font-size="16" fill="#19324b">结束后保留</text>
+<text x="22" y="109" text-anchor="start" font-weight="700" font-size="16" fill="#19324b">数值比较</text>
+<rect x="154.0" y="85" width="242.66666666666666" height="40" rx="6" fill="#dbeaea"/>
+<text x="275.3333333333333" y="110.1" text-anchor="middle" font-weight="500" font-size="15" fill="#006663">同一组 Q、K、V、dO</text>
+<rect x="400.66666666666663" y="85" width="242.66666666666666" height="40" rx="6" fill="#dbeaea"/>
+<text x="522.0" y="110.1" text-anchor="middle" font-weight="500" font-size="15" fill="#006663">FP32 参考和各被测实现</text>
+<rect x="647.3333333333333" y="85" width="242.66666666666666" height="40" rx="6" fill="#dbeaea"/>
+<text x="768.6666666666666" y="110.1" text-anchor="middle" font-weight="500" font-size="15" fill="#006663">输出与梯度误差</text>
+<text x="22" y="160" text-anchor="start" font-weight="700" font-size="16" fill="#19324b">CUDA Events</text>
+<rect x="154.0" y="136" width="242.66666666666666" height="40" rx="6" fill="#e0e9ff"/>
+<text x="275.3333333333333" y="161.1" text-anchor="middle" font-weight="500" font-size="15" fill="#204b97">10 次预热后</text>
+<rect x="400.66666666666663" y="136" width="242.66666666666666" height="40" rx="6" fill="#e0e9ff"/>
+<text x="522.0" y="161.1" text-anchor="middle" font-weight="500" font-size="15" fill="#204b97">30 次轮换后端顺序</text>
+<rect x="647.3333333333333" y="136" width="242.66666666666666" height="40" rx="6" fill="#e0e9ff"/>
+<text x="768.6666666666666" y="161.1" text-anchor="middle" font-weight="500" font-size="15" fill="#204b97">每个后端 30 个样本</text>
+<text x="22" y="211" text-anchor="start" font-weight="700" font-size="16" fill="#19324b">NCU</text>
+<rect x="154.0" y="187" width="242.66666666666666" height="40" rx="6" fill="#ffebcf"/>
+<text x="275.3333333333333" y="212.1" text-anchor="middle" font-weight="500" font-size="15" fill="#99410c">单独进程通过校验</text>
+<rect x="400.66666666666663" y="187" width="242.66666666666666" height="40" rx="6" fill="#ffebcf"/>
+<text x="522.0" y="212.1" text-anchor="middle" font-weight="500" font-size="15" fill="#99410c">1 次前向 + 1 次反向</text>
+<rect x="647.3333333333333" y="187" width="242.66666666666666" height="40" rx="6" fill="#ffebcf"/>
+<text x="768.6666666666666" y="212.1" text-anchor="middle" font-weight="500" font-size="15" fill="#99410c">逐核计数器</text>
+<text x="460" y="268" text-anchor="middle" font-weight="500" font-size="16" fill="#19324b">计时事件之间可能包含等待。NCU 可能重放内核，不能用采集进程的墙钟代替延迟。</text>
+</g></svg>

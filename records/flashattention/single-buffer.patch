@@ -1,0 +1,52 @@
+--- src/flashattention/backward.cu
++++ src/flashattention/backward.cu
+@@ -19,7 +19,7 @@
+ __global__ __launch_bounds__(Threads) void flash_grad(
+     BF const* q, BF const* k, BF const* v, BF const* go,
+     float const* lse2, float const* delta, BF* dq, BF* dk, BF* dv, int nq, int nk) {
+-    __shared__ __align__(128) BF sm[4][64*64];
++    __shared__ __align__(128) BF sm[2][64*64];
+     auto a = tile(sm[0]), b = tile(sm[1]);
+     size_t z = blockIdx.y;
+     q += z*nq*D; k += z*nk*D; v += z*nk*D; go += z*nq*D;
+@@ -35,22 +35,16 @@
+     Frag grad{}, grad_v{};
+     int start = Causal && KV ? base : 0;
+     int end = KV ? nq : (Causal ? min(nk, base+64) : nk);
+-    auto fetch = [&](int t, int slot) {
+-        stage(tile(sm[slot]),   (KV ? q : k) + size_t(t)*D, (KV ? nq : nk)-t);
+-        stage(tile(sm[slot+1]), (KV ? go : v) + size_t(t)*D, (KV ? nq : nk)-t);
++    for (int t = start; t < end; t += 64) {
++        __syncthreads(); // No readers left before reusing both tiles.
++        stage(a, (KV ? q : k) + size_t(t)*D, (KV ? nq : nk)-t);
++        stage(b, (KV ? go : v) + size_t(t)*D, (KV ? nq : nk)-t);
+         cute::cp_async_fence();
+-    };
+-    __syncthreads(); // All warps have copied their permanent left operands.
+-    if (start < end) fetch(start, 0);
+-    int slot = 0;
+-    for (int t = start; t < end; t += 64, slot ^= 2) {
+         cute::cp_async_wait<0>();
+-        __syncthreads(); // Current tiles are ready. Prior readers vacated the other pair.
+-        if (t + 64 < end) fetch(t + 64, slot ^ 2);
+-        auto cur_a = tile(sm[slot]), cur_b = tile(sm[slot+1]);
++        __syncthreads();
+         Frag p{}, ds{};
+-        product<false>(p, x, cur_a);
+-        product<false>(ds, y, cur_b);
++        product<false>(p, x, a);
++        product<false>(ds, y, b);
+         #pragma unroll
+         for (int n = 0; n < 8; ++n) {
+             #pragma unroll
+@@ -66,8 +60,8 @@
+                 ds.n[n].x[l] = w * (ds.n[n].x[l] - delta[ix]) * scale;
+             }
+         }
+-        product<true>(grad, as_left(ds), cur_a);
+-        if constexpr (KV) product<true>(grad_v, as_left(p), cur_b);
++        product<true>(grad, as_left(ds), a);
++        if constexpr (KV) product<true>(grad_v, as_left(p), b);
+     }
+     size_t offset = (z * own + base)*D;
+     store((KV ? dk : dq)+offset, own-base, grad);

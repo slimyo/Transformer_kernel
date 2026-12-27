@@ -1,0 +1,151 @@
+import ast, hashlib, json, sys, re
+from pathlib import Path
+root=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(root))
+from scripts import lab,measure as m
+
+def rejects(fn):
+    try:fn()
+    except ValueError:return
+    raise AssertionError('negative control accepted')
+
+def check_lab():
+    h,p,s=m.groups()
+    assert [[x['median_us'] for x in g] for g in (h,p,s)]==[
+        [1972.224,1374.208,686.08],[311.296,120.832,133.12,102.432],[18.432,24.576]]
+    g=m.graph()
+    assert (g['sglang_cute_v2_32l_us'],g['sglang_flashinfer_tc_32l_us'])==(5535.7,5536.8)
+    assert m.sweep()[0][1]<m.sweep()[0][2] and all(b>x for _,b,x in m.sweep()[1:])
+    for bad in [dict(m.H,B=1),dict(m.H,dtype='fp16')]:
+        rejects(lambda:m.one([h[1]],**bad,kv_dtype=m.Q))
+    rejects(lambda:m.one([h[1]],**m.H,kv_dtype=m.X))
+    rejects(lambda:m.one([h[1]]*2,**m.H,kv_dtype=m.Q))
+    rejects(lambda:m.point(m.H,m.BASE,'triton',m.X))
+    for key in ['speed_ref_only','fallback']:
+        assert not m.valid(dict(m.read(m.MMA)['backends']['cute_v2'],**{key:True}),'cute_v2')
+    for x in h+p:
+        c=m.read(x['run'])['backends'][x['backend']]['correctness']
+        assert c['cuda_graph_passed'] and (x in p or c['torch_compile_passed'])
+    for i in range(6):
+        metrics=m.profile(i)
+        assert metrics[0]==('128' if i==4 else '140')
+    assert m.profile(3)[5:7]==['0','0'] and m.profile(0)[4]=='82393'
+    for k,v in [('rms',88.064),('rope',18.432)]:assert m.side()[k]['custom']==v
+    def blob(path):
+        data=path.read_bytes()
+        return hashlib.sha1(f'blob {len(data)}\0'.encode()+data).hexdigest()
+    assert blob(root/'src/flashdecoding/flash_decoding_cute.cu')=='7fa79a624c76566de2e00137f4a889f1c90d13e1'
+    rejects(lambda:lab.address(16,[0],16))
+    rejects(lambda:lab.address(0,[2],16))
+    rejects(lambda:lab.merge([lab.part([])]))
+    a,b=lab.part([(0,0)]),lab.part([(3,10)])
+    assert abs(lab.merge([b,lab.part([]),a])-80/9)<1e-12
+    assert abs((a[0]+b[0])/2-80/9)>3
+    lab.coverage()
+    t = lab.trace()
+    assert (t['tid'],t['hq'],t['score'],t['K_tid'],t['merge'])==(179,21,7,115,(42,1))
+    assert lab.address(10119,lab.page_test(131072,16),16)==61927192
+    assert lab.plan()==(32,13,208,316)
+    for d in (128,256):
+        for ps in (16,64):
+            for L in (1,17,33,65):
+                assert lab.vector_error(L,ps,5,d)<1e-12
+    assert lab.trace()['token']==10119
+    print('PASS  evidence rows, counterexamples, ring controls, 16 dense vs paged vector cases')
+
+def static_review():
+    for tree in ('src','bench','tests','scripts'):
+        for p in (root/tree).rglob('*'):
+            if p.suffix in ('.cu','.py'):
+                code=p.read_text()
+                assert '/data2/' not in code or tree=='tests',p
+                if p.suffix=='.py':ast.parse(code)
+    fd=root/'src/flashdecoding'
+    cu=(fd/'flash_decoding_cute.cu').read_text()
+    py=(root/'bench/flashdecoding/correctness.py').read_text()
+    for op in ('paged_decode_fwd','paged_decode_fp8_fwd'):
+        assert 'cute_flashdecoding' in py and op in py and cu.count('m.impl("'+op+'"')==2
+    assert 'getCurrentCUDAStream' in cu and 'TORCH_LIBRARY(cute_flashdecoding' in cu
+    setup=(fd/'setup.py').read_text()
+    assert 'cute_flashdecoding_ext' in setup and 'sm_120' in setup and '_check_cuda_version' not in setup
+    # Extract only the two pure host arithmetic functions. No module import or benchmark.
+    for name,path in [('_choose_splits','correctness.py'),('_choose_v2_splits','sglang_backend_v2.py')]:
+        node=next(x for x in ast.walk(ast.parse((root/'bench/flashdecoding'/path).read_text()))
+                  if isinstance(x,ast.FunctionDef) and x.name==name)
+        assert all(isinstance(x.func,ast.Name) and x.func.id in ('min','max') for x in ast.walk(node) if isinstance(x,ast.Call))
+        space={'__builtins__':dict(min=min,max=max,bool=bool,int=int)}
+        exec(compile(ast.Module(body=[node],type_ignores=[]),name,'exec'),space)
+        for d in [128,256]:
+            for fp in [False,True]:
+                for B in (1,2,4,8,64):
+                    for L in (1,17,2048,2049,8192,8193,16383,16384,131072):
+                        args=(B,4,d,L,fp)
+                        if name=='_choose_splits':args=(type('Plan',(),{'split_mode':'v2'})(),)+args
+                        assert space[name](*args)==lab.plan(B,L,d,4,fp)[1],args
+    assert 'qwen4_custom_ops._C' in (root/'src/fused_ops/setup.py').read_text()
+    qsa=(root/'src/qsa_uva/qsa_hisparse_ops.cu').read_text()
+    for fn in set(re.findall(r'lib\.(qsa_\w+)\.argtypes',(root/'src/qsa_uva/qsa_hisparse_runtime.py').read_text())):
+        assert fn in qsa,fn
+    print('PASS  source paths, Python syntax, registration, 360 split-plan comparisons')
+
+def check_records():
+    from scripts import flash_report as fa, decode_report as fd
+    items = m.manifest()
+    files = {p for p in (root/'records').rglob('*') if p.is_file()}
+    assert files == {root/x['path'] for x in items} | {root/'records/manifest.json'}
+    for kind,n in (("rms",7),("rope",8)):
+        txt=(root/f'records/fused_ops/check_{kind}.log').read_text()
+        assert txt.count("[PASS]")==n and "[FAIL]" not in txt
+    for tool in ("memcheck","racecheck","synccheck"):
+        txt=(root/f'records/flashattention/{tool}_fixed.log').read_text()
+        ok = '0 hazards displayed (0 errors, 0 warnings)' if tool=='racecheck' else 'ERROR SUMMARY: 0 errors'
+        assert ok in txt and "PASS" in txt
+    for name, fn in [('FLASH_RESULTS',fa.report),('DECODE_FOCUS',fd.report),('DECODE_RESULTS',m.result)]:
+        assert (root/f'doc/{name}.md').read_text() == fn(), name
+    run = fa.load()[-1]
+    run['points'][0]['fwd']['cpp']['us'].pop()
+    rejects(lambda:fa.verify(run))
+    decode = json.loads((root/'records/flashdecoding/correctness.json').read_bytes())
+    assert [r['kv_dtype'] for r in decode]==['same','fp8_e4m3']
+    assert all(r['passed'] and len(r['cases'])==18 and r['cuda_graph_passed']
+               and r['torch_compile_passed'] for r in decode)
+    print(f"PASS  {len(items)} artifacts, three generated reports, final source hashes and recorded checks")
+
+
+def check_docs():
+    from textwrap import dedent
+    import xml.etree.ElementTree as ET
+    docs=root/'doc'
+    assert all(len(list((docs/d).glob("*.md")))>=8 for d in ("study","coding"))
+    refs=set()
+    num=0
+    for f in [root/'README.md',root/'practice/README.md',*docs.rglob("*.md")]:
+        text=f.read_text()
+        assert text.count('```')%2==0 and '\n@@' not in text,f
+        for rel in re.findall(r'\]\(([^ )]+)\)',text):
+            if rel.startswith(('http:', 'https:', '#')):continue
+            path,_,anchor=rel.partition('#')
+            p=(f.parent/path).resolve()
+            assert p.exists() and p.is_relative_to(root), (f,rel)
+            if p.suffix=='.svg': refs.add(p)
+            if anchor.startswith("L"):
+                assert 0 < int(anchor.split('-')[-1][1:])<=len(p.read_text().splitlines()),rel
+        for path,a,b,body in re.findall(
+                r'\]\((\.\./\.\./[^)]+)#L(\d+)-L(\d+)\)\n\n```\w+\n(.*?)\n```',text,re.S):
+            src=(f.parent/path).read_text().splitlines()
+            assert body==dedent('\n'.join(src[int(a)-1:int(b)])), (f,path,a,b)
+            num+=1
+    for svg in (docs/'images').glob('*.svg'):
+        ET.parse(svg)
+        assert svg in refs,svg
+    assert num>=50,num
+    print(f"PASS  local links, {len(refs)} diagrams, {num} excerpts match source")
+
+
+if __name__=='__main__':
+    if not __debug__:
+        raise SystemExit('Use python without -O')
+    check_lab()
+    static_review()
+    check_records()
+    check_docs()

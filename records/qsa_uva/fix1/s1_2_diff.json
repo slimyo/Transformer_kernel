@@ -1,0 +1,90 @@
+{
+  "timestamp": "2026-12-20 19:51:24 CST",
+  "sglang_file": "sglang/__init__.py",
+  "so_path": "libqsa_hisparse_ops.so",
+  "so_sha256": "20ae480d0b3d9774ca5bd281ca22bd584f110f14f774c0f9e005b0ce33f0e911",
+  "differential_matrix": [
+    {
+      "hot_B": 16384,
+      "cuda_graph": false,
+      "total_row_checks": 121,
+      "total_diff_bytes": 0,
+      "details": {
+        "mtp_verify_rollback_steps": 40,
+        "mod4_covered": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "epoch_wrap_diff_bytes": 0
+      },
+      "passed": true
+    },
+    {
+      "hot_B": 16384,
+      "cuda_graph": true,
+      "total_row_checks": 121,
+      "total_diff_bytes": 0,
+      "details": {
+        "mtp_verify_rollback_steps": 40,
+        "mod4_covered": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "epoch_wrap_diff_bytes": 0
+      },
+      "passed": true
+    },
+    {
+      "hot_B": 32768,
+      "cuda_graph": false,
+      "total_row_checks": 121,
+      "total_diff_bytes": 0,
+      "details": {
+        "mtp_verify_rollback_steps": 40,
+        "mod4_covered": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "epoch_wrap_diff_bytes": 0
+      },
+      "passed": true
+    },
+    {
+      "hot_B": 32768,
+      "cuda_graph": true,
+      "total_row_checks": 121,
+      "total_diff_bytes": 0,
+      "details": {
+        "mtp_verify_rollback_steps": 40,
+        "mod4_covered": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "epoch_wrap_diff_bytes": 0
+      },
+      "passed": true
+    }
+  ],
+  "cross_stream_delay_injection": {
+    "positive_with_wait_event_diff_bytes": 0,
+    "negative_without_wait_event_diff_bytes": 25527,
+    "positive_passed": true,
+    "negative_control_detected_stale_read": true,
+    "passed": true
+  },
+  "negative_control_corrupt_slot": {
+    "clean_diff_bytes": 0,
+    "corrupted_slot_diff_bytes": 224,
+    "rejected_corrupted_mapping": true,
+    "passed": true
+  },
+  "all_passed": true
+}

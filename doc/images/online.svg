@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="288" viewBox="0 0 920 288" role="img"><title>一次最大值变化，旧权重怎样保留下来</title><rect width="920" height="288" rx="15" fill="#f2f6f9"/><g font-family="WenQuanYi Zen Hei, Microsoft YaHei, sans-serif">
+<text x="24" y="36" text-anchor="start" font-weight="700" font-size="21" fill="#153453">一次最大值变化，旧权重怎样保留下来</text>
+<text x="228.0" y="72" text-anchor="middle" font-weight="500" font-size="16" fill="#19324b">读到的值</text>
+<text x="376.0" y="72" text-anchor="middle" font-weight="500" font-size="16" fill="#19324b">最大分数 m</text>
+<text x="524.0" y="72" text-anchor="middle" font-weight="500" font-size="16" fill="#19324b">总权重 ℓ</text>
+<text x="672.0" y="72" text-anchor="middle" font-weight="500" font-size="16" fill="#19324b">未归一分子 u</text>
+<text x="820.0" y="72" text-anchor="middle" font-weight="500" font-size="16" fill="#19324b">当前答案 u / ℓ</text>
+<text x="22" y="109" text-anchor="start" font-weight="700" font-size="16" fill="#19324b">第 1 个块</text>
+<rect x="154.0" y="85" width="144.0" height="40" rx="6" fill="#fff"/>
+<text x="226.0" y="110.1" text-anchor="middle" font-weight="500" font-size="15" fill="#19324b">分数 0，值 0</text>
+<rect x="302.0" y="85" width="144.0" height="40" rx="6" fill="#dbeaea"/>
+<text x="374.0" y="110.1" text-anchor="middle" font-weight="500" font-size="15" fill="#006663">0</text>
+<rect x="450.0" y="85" width="144.0" height="40" rx="6" fill="#dbeaea"/>
+<text x="522.0" y="110.1" text-anchor="middle" font-weight="500" font-size="15" fill="#006663">1</text>
+<rect x="598.0" y="85" width="144.0" height="40" rx="6" fill="#dbeaea"/>
+<text x="670.0" y="110.1" text-anchor="middle" font-weight="500" font-size="15" fill="#006663">0</text>
+<rect x="746.0" y="85" width="144.0" height="40" rx="6" fill="#dbeaea"/>
+<text x="818.0" y="110.1" text-anchor="middle" font-weight="500" font-size="15" fill="#006663">0</text>
+<text x="22" y="160" text-anchor="start" font-weight="700" font-size="16" fill="#19324b">重标定旧块</text>
+<rect x="154.0" y="136" width="144.0" height="40" rx="6" fill="#ffebcf"/>
+<text x="226.0" y="161.1" text-anchor="middle" font-weight="500" font-size="15" fill="#99410c">乘 2⁻³</text>
+<rect x="302.0" y="136" width="144.0" height="40" rx="6" fill="#e0e9ff"/>
+<text x="374.0" y="161.1" text-anchor="middle" font-weight="500" font-size="15" fill="#204b97">3</text>
+<rect x="450.0" y="136" width="144.0" height="40" rx="6" fill="#ffebcf"/>
+<text x="522.0" y="161.1" text-anchor="middle" font-weight="500" font-size="15" fill="#99410c">1/8</text>
+<rect x="598.0" y="136" width="144.0" height="40" rx="6" fill="#ffebcf"/>
+<text x="670.0" y="161.1" text-anchor="middle" font-weight="500" font-size="15" fill="#99410c">0</text>
+<rect x="746.0" y="136" width="144.0" height="40" rx="6" fill="#dbeaea"/>
+<text x="818.0" y="161.1" text-anchor="middle" font-weight="500" font-size="15" fill="#006663">0</text>
+<text x="22" y="211" text-anchor="start" font-weight="700" font-size="16" fill="#19324b">加入第 2 块</text>
+<rect x="154.0" y="187" width="144.0" height="40" rx="6" fill="#fff"/>
+<text x="226.0" y="212.1" text-anchor="middle" font-weight="500" font-size="15" fill="#19324b">分数 3，值 10</text>
+<rect x="302.0" y="187" width="144.0" height="40" rx="6" fill="#e0e9ff"/>
+<text x="374.0" y="212.1" text-anchor="middle" font-weight="500" font-size="15" fill="#204b97">3</text>
+<rect x="450.0" y="187" width="144.0" height="40" rx="6" fill="#e0e9ff"/>
+<text x="522.0" y="212.1" text-anchor="middle" font-weight="500" font-size="15" fill="#204b97">1/8 + 1</text>
+<rect x="598.0" y="187" width="144.0" height="40" rx="6" fill="#e0e9ff"/>
+<text x="670.0" y="212.1" text-anchor="middle" font-weight="500" font-size="15" fill="#204b97">0 + 10</text>
+<rect x="746.0" y="187" width="144.0" height="40" rx="6" fill="#dbeaea"/>
+<text x="818.0" y="212.1" text-anchor="middle" font-weight="500" font-size="15" fill="#006663">80/9</text>
+<text x="460" y="268" text-anchor="middle" font-weight="500" font-size="16" fill="#19324b">图中分数已换成以 2 为底的单位。两个局部答案直接平均只会得到 5。</text>
+</g></svg>

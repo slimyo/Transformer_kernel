@@ -1,0 +1,3 @@
+========= COMPUTE-SANITIZER
+PASS 32 shapes/masks, 5 rejections, side stream and FP32 autograd
+========= ERROR SUMMARY: 0 errors

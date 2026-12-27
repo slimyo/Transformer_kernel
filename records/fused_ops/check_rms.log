@@ -1,0 +1,7 @@
+[PASS] W1 (1, 2048) bfloat16: out_err=0.00e+00, res_err=0.00e+00
+[PASS] W2 (4, 2048) bfloat16: out_err=0.00e+00, res_err=0.00e+00
+[PASS] W3 (32, 2048) bfloat16: out_err=0.00e+00, res_err=0.00e+00
+[PASS] W4 (512, 2048) bfloat16: out_err=1.95e-03, res_err=0.00e+00
+[PASS] W5 (4096, 2048) bfloat16: out_err=1.56e-02, res_err=0.00e+00
+[PASS] W6 (17, 2048) bfloat16: out_err=0.00e+00, res_err=0.00e+00
+[PASS] W7 (128, 2048) float16: out_err=9.77e-04, res_err=0.00e+00

@@ -1,0 +1,3 @@
+========= COMPUTE-SANITIZER
+PASS shared-memory reuse and tails
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)

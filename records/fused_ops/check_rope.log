@@ -1,0 +1,8 @@
+[PASS] W1 N=1 2D H=(8,1) bfloat16: q_err=0.00e+00, k_err=0.00e+00, pass_untouched=True
+[PASS] W2 N=4 2D H=(8,1) bfloat16: q_err=0.00e+00, k_err=0.00e+00, pass_untouched=True
+[PASS] W3 N=32 2D H=(8,1) bfloat16: q_err=0.00e+00, k_err=0.00e+00, pass_untouched=True
+[PASS] W4 N=512 2D H=(8,1) bfloat16: q_err=1.95e-03, k_err=9.54e-07, pass_untouched=True
+[PASS] W5 N=4096 2D H=(8,1) bfloat16: q_err=7.81e-03, k_err=7.81e-03, pass_untouched=True
+[PASS] W6 N=4 1D H=(8,1) bfloat16: q_err=3.81e-06, k_err=0.00e+00, pass_untouched=True
+[PASS] W7 N=4096 1D H=(16,2) bfloat16: q_err=7.81e-03, k_err=3.91e-03, pass_untouched=True
+[PASS] W8 N=17 2D H=(8,1) float16: q_err=0.00e+00, k_err=0.00e+00, pass_untouched=True

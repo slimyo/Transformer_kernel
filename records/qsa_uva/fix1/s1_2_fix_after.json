@@ -1,0 +1,68 @@
+{
+  "timestamp": "2026-12-20 19:49:31 CST",
+  "sglang_file": "sglang/__init__.py",
+  "so_path": "libqsa_hisparse_ops.so",
+  "so_sha256": "20ae480d0b3d9774ca5bd281ca22bd584f110f14f774c0f9e005b0ce33f0e911",
+  "cpu_address_model": {
+    "row_lengths": [
+      4096,
+      4097,
+      4098
+    ],
+    "recent_tokens": 2048,
+    "row0_recent_blk_start": 512,
+    "selected_block": 512,
+    "row0_classifies_as_recent": true,
+    "expected_logical_positions": [
+      2048,
+      2049,
+      2050,
+      2051
+    ],
+    "observed_ring_positions": [
+      4096,
+      4097,
+      2050,
+      2051
+    ],
+    "corrupted": true
+  },
+  "gpu_repro_multirow_verify": {
+    "scenario": "multirow_target_verify_4096_4097_4098",
+    "row0_blk512_gpu_slots": [
+      2368,
+      2369,
+      2370,
+      2371
+    ],
+    "row0_blk512_fp4_diff_bytes": {
+      "k": 0,
+      "v": 0,
+      "ks": 0,
+      "vs": 0
+    },
+    "row0_blk512_compact_bf16_max_abs_err": 0.0,
+    "row0_exact_match_corrupted_4096_4097_2050_2051": false,
+    "row1_compact_diff_elems": 0,
+    "row2_compact_diff_elems": 0,
+    "passed": true
+  },
+  "gpu_repro_post_rollback_hwm": {
+    "scenario": "post_rollback_single_row_decode_4096_stale_4096_in_ring",
+    "blk512_gpu_slots": [
+      2368,
+      2369,
+      2370,
+      2371
+    ],
+    "blk512_diff_bytes": {
+      "k": 0,
+      "v": 0,
+      "ks": 0,
+      "vs": 0
+    },
+    "exact_match_corrupted_4096_2049_2050_2051": false,
+    "passed": true
+  },
+  "all_passed": true
+}

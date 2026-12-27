@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="288" viewBox="0 0 920 288" role="img"><title>反向沿哪个方向遍历，决定谁拥有写回权</title><rect width="920" height="288" rx="15" fill="#f2f6f9"/><g font-family="WenQuanYi Zen Hei, Microsoft YaHei, sans-serif">
+<text x="24" y="36" text-anchor="start" font-weight="700" font-size="21" fill="#153453">反向沿哪个方向遍历，决定谁拥有写回权</text>
+<text x="277.3333333333333" y="72" text-anchor="middle" font-weight="500" font-size="16" fill="#19324b">固定行</text>
+<text x="524.0" y="72" text-anchor="middle" font-weight="500" font-size="16" fill="#19324b">沿序列循环</text>
+<text x="770.6666666666666" y="72" text-anchor="middle" font-weight="500" font-size="16" fill="#19324b">写入位置</text>
+<text x="22" y="109" text-anchor="start" font-weight="700" font-size="16" fill="#19324b">dQ 块</text>
+<rect x="154.0" y="85" width="242.66666666666666" height="40" rx="6" fill="#e0e9ff"/>
+<text x="275.3333333333333" y="110.1" text-anchor="middle" font-weight="500" font-size="15" fill="#204b97">Q、dO 的 64 行</text>
+<rect x="400.66666666666663" y="85" width="242.66666666666666" height="40" rx="6" fill="#dbeaea"/>
+<text x="522.0" y="110.1" text-anchor="middle" font-weight="500" font-size="15" fill="#006663">K、V 的分块</text>
+<rect x="647.3333333333333" y="85" width="242.66666666666666" height="40" rx="6" fill="#e0e9ff"/>
+<text x="768.6666666666666" y="110.1" text-anchor="middle" font-weight="500" font-size="15" fill="#204b97">dQ 的这 64 行</text>
+<text x="22" y="160" text-anchor="start" font-weight="700" font-size="16" fill="#19324b">dK / dV 块</text>
+<rect x="154.0" y="136" width="242.66666666666666" height="40" rx="6" fill="#dbeaea"/>
+<text x="275.3333333333333" y="161.1" text-anchor="middle" font-weight="500" font-size="15" fill="#006663">K、V 的 64 行</text>
+<rect x="400.66666666666663" y="136" width="242.66666666666666" height="40" rx="6" fill="#e0e9ff"/>
+<text x="522.0" y="161.1" text-anchor="middle" font-weight="500" font-size="15" fill="#204b97">Q、dO 的分块</text>
+<rect x="647.3333333333333" y="136" width="242.66666666666666" height="40" rx="6" fill="#dbeaea"/>
+<text x="768.6666666666666" y="161.1" text-anchor="middle" font-weight="500" font-size="15" fill="#006663">dK、dV 的这 64 行</text>
+<text x="22" y="211" text-anchor="start" font-weight="700" font-size="16" fill="#19324b">共同依赖</text>
+<rect x="154.0" y="187" width="242.66666666666666" height="40" rx="6" fill="#fff"/>
+<text x="275.3333333333333" y="212.1" text-anchor="middle" font-weight="500" font-size="15" fill="#19324b">缩放 1/8</text>
+<rect x="400.66666666666663" y="187" width="242.66666666666666" height="40" rx="6" fill="#ffebcf"/>
+<text x="522.0" y="212.1" text-anchor="middle" font-weight="500" font-size="15" fill="#99410c">按 Q 行找 LSE、δ</text>
+<rect x="647.3333333333333" y="187" width="242.66666666666666" height="40" rx="6" fill="#ffebcf"/>
+<text x="768.6666666666666" y="212.1" text-anchor="middle" font-weight="500" font-size="15" fill="#99410c">分块全部累加后写一次</text>
+<text x="460" y="268" text-anchor="middle" font-weight="500" font-size="16" fill="#19324b">同一对 Q 和 K 会在两种循环中相遇。重复计算换来了独立的输出归属。</text>
+</g></svg>
