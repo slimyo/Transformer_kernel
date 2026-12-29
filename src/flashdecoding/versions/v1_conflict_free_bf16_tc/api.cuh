@@ -1,6 +1,7 @@
 #pragma once
 // 分页解码 v1/v2 共用的只含指针和数值的启动参数。所有 stride 在连续 NHD 契约下可推导。
 // FP8 按 K/V 两个张量分别反量化。临时结果的最后一维始终为连续 D。见 ../../EVOLUTION.md。
+// sm_120 单 warp D128 主核实测，BF16 / FP8 池各用 160 / 180 个寄存器，每线程均为 0 B spill。 详见 doc/M3.md。
 #include <cuda_runtime.h>
 #include <cstdint>
 

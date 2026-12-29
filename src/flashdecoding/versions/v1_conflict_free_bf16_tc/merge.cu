@@ -1,5 +1,6 @@
 // Stage 2。每 CTA 一行的 64 列，4 个 warp 沿 split 轴分摊读取。
 // 比 v0 按段串行缩短累加链，在最终转写之前才施加 V 的反量化比例。见 ../../EVOLUTION.md。
+// sm_120 两个 D 的合并核均使用 48 个寄存器。E37 每次采样 1536 次共享读冲突，E38 按分量拆开。 详见 doc/M3.md。
 #include "online.cuh"
 namespace fd {
 template<int D>

@@ -1,6 +1,7 @@
 // 原始 E01 思路的教学重实现，按旧提交 238d405 核对了任务划分。不是当前 v0 的别名。
 // Q[B,Hq,D]，分页 K/V[P,S,Hkv,D]。同型 BF16/FP16，D128 或 D256，S16 或 S64。
 // 目标是看清数据所有权。同步拷贝、重复读、串行 softmax 等瓶颈有意保留，见 doc/NAIVE.md。
+// sm_120 编译实测，D128 / D256 主核每线程 63 / 78 个寄存器，串行合并 38 / 39，均未溢出。 详见 doc/M3.md。
 #include "layout.cuh"
 #include "../v1_conflict_free_bf16_tc/api.cuh"
 

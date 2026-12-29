@@ -1,5 +1,6 @@
 // v2 扩大 D256 FP8 到四个 warp，M=16 容纳 8 头 × 2 个草稿 token。
 // 默认以通过 FP32 对拍的精度路径为准。另暴露两种原生 FP8 实验，见 ../../EVOLUTION.md。
+// sm_120 D256、组内 8 头单查询的整块特化实测，BF16 / FP8 池各用 214 / 240 个寄存器，0 B spill。 详见 doc/M3.md。
 #include "../v1_conflict_free_bf16_tc/scan.cuh"
 namespace fd {
 template<int D,int Rows>

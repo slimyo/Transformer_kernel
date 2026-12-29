@@ -1,6 +1,7 @@
 #pragma once
 // 教学起点 E01。布局是从逻辑坐标到元素偏移的函数，自身不搬运任何数据。
 // 与高性能版本独立。历史思路见 doc/NAIVE.md，本文件没有引用旧测量作为本次成绩。
+// sm_120 编译实测，D128 / D256 主核每线程 63 / 78 个寄存器，串行合并 38 / 39，均未溢出。 详见 doc/M3.md。
 #include <cute/tensor.hpp>
 
 namespace learn_fd {

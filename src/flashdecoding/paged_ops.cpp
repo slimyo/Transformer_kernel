@@ -1,5 +1,6 @@
 // 分页解码的版本边界。调用者提供输出与 FP32 工作区，所有版本在当前流发射。
 // 3D [B,Hq,D] 保持原 ABI。4D [B,M,Hq,D] 每条请求含 M 个因果查询，见 EVOLUTION.md。
+// 四架构编译实测，优化版各有 26 个入口，全部 0 B spill。Meta 检查同时覆盖 3D 与 4D 查询。 详见 doc/M3.md。
 #include "versions/v1_conflict_free_bf16_tc/api.cuh"
 #include <ATen/ATen.h>
 #include <ATen/MemoryOverlap.h>

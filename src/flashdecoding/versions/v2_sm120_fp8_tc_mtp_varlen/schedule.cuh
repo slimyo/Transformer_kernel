@@ -1,6 +1,7 @@
 #pragma once
 // Split-KV 从每请求固定 S 个 CTA 演进到按当前长度分配同一批 B*S 个槽。
 // 在设备端重建前缀和，避免 host .item()。重放时 lens 可变。对照见 ../../EVOLUTION.md。
+// sm_120 D256、组内 8 头单查询的整块特化实测，BF16 / FP8 池各用 214 / 240 个寄存器，0 B spill。 详见 doc/M3.md。
 #include "../v1_conflict_free_bf16_tc/api.cuh"
 namespace fd {
 struct Interval { int b,first,count; };

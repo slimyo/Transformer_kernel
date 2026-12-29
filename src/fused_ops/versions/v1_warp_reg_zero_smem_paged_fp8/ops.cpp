@@ -1,5 +1,6 @@
 // v1 注册层。_out 与普通接口共用校验和发射。append_cache 只给基线做独立追加。
 // 两种投影视图共享同一个 ABI，扁平 slot 与物理页大小无关。对照见 ../../EVOLUTION.md。
+// sm_120 Qwen4 对齐路径实测，BF16 / FP8 池各用 32 / 36 个寄存器，静态和动态共享内存均为 0 B。 详见 doc/M3.md。
 #include "params.cuh"
 #include <ATen/ATen.h>
 #include <ATen/MemoryOverlap.h>

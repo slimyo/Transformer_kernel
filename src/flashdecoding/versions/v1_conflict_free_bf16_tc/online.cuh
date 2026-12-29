@@ -1,6 +1,7 @@
 #pragma once
 // 同一个 warp 的 16 个 token 共用 K/V，组内头与草稿查询合并成 M 轴。
 // v1 只做单 token，v2 仍按 8/16 行实例化。完整口径见 ../../EVOLUTION.md。
+// sm_120 单 warp D128 主核实测，BF16 / FP8 池各用 160 / 180 个寄存器，每线程均为 0 B spill。 详见 doc/M3.md。
 #include "tiles.cuh"
 #include "../v2_sm120_fp8_tc_mtp_varlen/schedule.cuh"
 namespace fd {

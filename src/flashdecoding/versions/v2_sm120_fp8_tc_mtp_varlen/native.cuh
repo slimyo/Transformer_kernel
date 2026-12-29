@@ -1,6 +1,7 @@
 #pragma once
 // FP8 PV 对照。QK 和 PV 分别使用 E4M3 k32，与只量化 QK 的路线独立验证。
 // SM80 由启动端回到 FP16，禁止执行 SM89 指令。高幅值反例与取舍见 ../../EVOLUTION.md。
+// RTX 5070 Ti 上两种 k32 路线各有 8/8 例精度超限，默认回退到 FP16 MMA。 详见 doc/M3.md。
 #include "../v1_conflict_free_bf16_tc/tiles.cuh"
 namespace fd {
 // ================= (1) 两个 16 列的 S 片段打包成一个 k32 的 A =================

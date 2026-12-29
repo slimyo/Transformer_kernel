@@ -1,6 +1,7 @@
 #pragma once
 // K/V 的 warp 私有 16 行子块，行内 16 B 连续。CuTe 布局同时供 cp.async 和 ldmatrix。
 // v0 的 D128 同型读冲突与循环内 Q 转换是改写依据。见 ../../EVOLUTION.md。
+// E37 在 H 上测得 v0 BF16 主核 114329 次共享读冲突。主机按标量指令枚举，整核仍以 NCU 为准。 详见 doc/M3.md。
 #include "api.cuh"
 #include <cute/tensor.hpp>
 #include <cute/arch/mma_sm89.hpp>
