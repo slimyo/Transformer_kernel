@@ -22,7 +22,7 @@ __global__ __launch_bounds__(128,4) void flash_bwd_preprocess(Inputs a, Grad g) 
 // ================= (2) 固定左操作数与梯度共享同一分区，细节见 grad.cuh =================
 template<bool KV, bool Fused, bool Causal>
 __global__ __launch_bounds__(128,2) void flash_grad(Inputs a, Grad g) {
-    __shared__ __align__(128) BF sm[(Fused?6:4)*M*D];
+    __shared__ __align__(128) BF sm[((Fused || !KV)?6:4)*M*D];
     extern __shared__ float stats[];   // KV 另需两组统计量，1 KiB 动态区避开 48 KiB 静态上限
     int block=blockIdx.x;
     int first=KV && Causal ? block : 0;

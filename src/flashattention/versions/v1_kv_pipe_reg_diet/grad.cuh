@@ -55,7 +55,11 @@ DEV void grad_scan(Inputs a, Grad g, BF* sm, float* stats, int block,
     auto tile=[&](int i) { return shared_tile(sm+i*M*D); };
     auto coord=coordinates(threadIdx.x);
     auto left=tile(0), right=tile(1);
-    auto slot=[&](int j) { return (Fused ? 2 : 0) + 2*(j&1); };
+    auto slot=[&](int j) {
+        // dQ 的第一、第二次预取落到槽对 1、2。Q/dO 装入寄存器后才回绕到槽对 0。
+        if constexpr (!KV) return 2*((j-first+1)%3);
+        return (Fused ? 2 : 0) + 2*(j&1);
+    };
     auto l2=a.l2+b*a.nq;
     auto delta=g.delta+b*a.nq;
     // ================= 序言。dQ 固定 Q/dO，dKV 固定 K/V，均常驻 A 片段 =================
@@ -71,14 +75,9 @@ DEV void grad_scan(Inputs a, Grad g, BF* sm, float* stats, int block,
             row_d[h]=row<a.nq ? delta[row] : 0.f;
         }
     }
-    cp_async_wait<0>();                         // 两份固定矩阵只搬一次
-    __syncthreads();                            // 发布两个 tile，让全体消费者在读完之前独占它们
-    auto rX=load_left(left), rY=load_left(right); // 两个 A ((2,2,2),1,4)
-    __syncthreads();                            // 确认所有 A 已常驻，释放 V 或两块初始缓冲供覆盖
-
     auto fetch=[&](int j) {
-        stage(global_tile(KV?a.q:a.k,b,other,j),tile(slot(j)),other-j*N);
-        stage(global_tile(KV?g.go:a.v,b,other,j),tile(slot(j)+1),other-j*N);
+        if (j<last) stage(global_tile(KV?a.q:a.k,b,other,j),tile(slot(j)),other-j*N);
+        if (j<last) stage(global_tile(KV?g.go:a.v,b,other,j),tile(slot(j)+1),other-j*N);
         if constexpr (KV) {
             // 当前扫描轴是 query。每线程运一个 4 B 统计量，与 Q/dO 同组，不在 MMA 后等全局读。
             int t=threadIdx.x, i=j*N+(t&63);
@@ -88,12 +87,22 @@ DEV void grad_scan(Inputs a, Grad g, BF* sm, float* stats, int block,
         }
         cp_async_fence();
     };
+    if constexpr (!KV) {
+        fetch(first);
+        fetch(first+1);
+        cp_async_wait<2>();                     // Q、dO 先完成，允许两组 K/V 与寄存器装载重叠
+    } else cp_async_wait<0>();                 // dKV 保持原有固定 K/V 的等待顺序
+    __syncthreads();                            // 发布两个 tile，让全体消费者在读完之前独占它们
+    auto rX=load_left(left), rY=load_left(right); // 两个 A ((2,2,2),1,4)
+    __syncthreads();                            // 确认所有 A 已常驻，释放 V 或两块初始缓冲供覆盖
+
     auto grad=accumulator(), dv=accumulator();   // C ((2,2),1,8)，dQ 分支的 dv 在编译期消失
-    if (first<last) fetch(first);
+    if constexpr (KV) if (first<last) fetch(first);
     for (int j=first; j<last; ++j) {
-        cp_async_wait<0>();                     // 等当前的矩阵与统计量
+        cp_async_wait<KV ? 0 : 1>();            // dQ 只等当前 K/V，保留下一组在途
         __syncthreads();                        // 发布当前槽，并保证旧的 float2 合并读完成后才覆盖它
-        if (j+1<last) fetch(j+1);
+        if constexpr (KV) { if (j+1<last) fetch(j+1); }
+        else fetch(j+2);                        // 空组也提交，wait<1> 的编号不随尾块改变
         auto sx=tile(slot(j)), sy=tile(slot(j)+1);
         auto acc=accumulator();
         // (1) 先重算 S。KV 的 (row,col) 是 (key,query)，dQ 则是 (query,key)。

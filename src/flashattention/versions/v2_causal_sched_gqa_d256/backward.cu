@@ -7,7 +7,7 @@ using namespace fa;
 // ================= (1) 沿用 v1 的 delta 与清零，(2) 只替换扫描范围和输出地址 =================
 template<bool KV, bool Fused>
 __global__ __launch_bounds__(128,2) void flash_grad_paired(Inputs a, Grad g, float* workspace) {
-    __shared__ __align__(128) BF sm[(Fused?6:4)*M*D];
+    __shared__ __align__(128) BF sm[((Fused || !KV)?6:4)*M*D];
     extern __shared__ float stats[];             // 当前和下一组 L2 / delta，各 2×64 FP32
     auto s=map<BwdParts,KV>(a.nq/M,blockIdx.x);
     size_t stride=size_t(a.b)*a.nq*D;

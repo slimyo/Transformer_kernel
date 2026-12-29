@@ -135,7 +135,7 @@ def prefill(index,mode,trial):
     gen=torch.Generator(device="cuda").manual_seed(5500+index)
     xs=tuple(torch.randn(sum(lengths),heads,d,device="cuda",dtype=dt,generator=gen) for heads in (h,hk,hk))
     cu=prefix(lengths)
-    ref=packed_ref(xs,lengths)
+    ref=packed_ref(xs,lengths,lengths)
     op=get_ops().flash_fwd
     def cpp():
         if len(lengths)>1:
