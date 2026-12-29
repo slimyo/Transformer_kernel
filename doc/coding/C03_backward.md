@@ -25,7 +25,7 @@ PY
 
 ## 2 在前向确定反向路径
 
-[src/flashattention/flash_cute.py · 166–180](../../src/flashattention/flash_cute.py#L166-L180)
+[src/flashattention/versions/v0_e06_baseline/flash_cute.py · 166–180](../../src/flashattention/versions/v0_e06_baseline/flash_cute.py#L166-L180)
 
 ```python
 class FlashAttnFunction(torch.autograd.Function):
@@ -181,7 +181,7 @@ for (int x = 0; x < size(part); ++x) {
 ```
 
 1. **CTA 内转置**。所有 warp 已把 V 收进 rY，原来的 V 槽可以改作 scratch。先写 dSᵀ，经过屏障再以 dS 方向载入。下一轮循环开头的屏障保护这次读取。
-2. **CTA 间累加**。不同 key 块都对同一个 query 块有贡献。调用方先将 FP32 dQacc 清零，所有原子加结束后才 [缩放转型](../../src/flashattention/flash_cute.py#L119-L130)。如果只请求 dK 或 dV，不分配这份 dQacc。
+2. **CTA 间累加**。不同 key 块都对同一个 query 块有贡献。调用方先将 FP32 dQacc 清零，所有原子加结束后才 [缩放转型](../../src/flashattention/versions/v0_e06_baseline/flash_cute.py#L119-L130)。如果只请求 dK 或 dV，不分配这份 dQacc。
 
 试把 `use_cute_bwd()` 改成融合版，检查前述不可见行仍为零。两种路径的吞吐取决于重算、写冲突、临时空间等共同因素。
 

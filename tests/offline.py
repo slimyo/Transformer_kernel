@@ -81,7 +81,7 @@ def static_review():
                 assert not re.search(r'/data[0-9]+/', code),p
                 if p.suffix=='.py':ast.parse(code)
     for op,v,files in (
-        ("flashattention","v0_e06_baseline",("forward.cu","backward.cu","tiles.cuh","flash_cute.py")),
+        ("flashattention","v0_e06_baseline",("forward.cu","backward.cu","tiles.cuh")),
         ("flashdecoding","v0_e06_paged_baseline",("flash_decoding_cute.cu",))):
         directory=root/'src'/op
         for name in files:

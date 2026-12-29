@@ -1,0 +1,41 @@
+"""加载三组 v0 torch.ops。原始调用签名保留在各算子的 schema 中。
+
+FA 的 torch.ops 暴露显式前向和反向，训练自动求导仍用源码树 flash_attn_func。
+FD 复用 E06 的可写 out/partial_o/partial_lse。前处理只原位写两份 KV 池。
+"""
+import os
+from pathlib import Path
+from typing import NamedTuple
+
+import torch
+
+# ================= 先定位同一份 DSO，避免重复执行 TORCH_LIBRARY 注册 =================
+_here = Path(__file__).resolve().parent
+_default = _here / "libflash_cute.so"
+if not _default.exists():
+    _default = _here.parent / "build/libflash_cute.so"
+LIB = Path(os.getenv("FLASH_CUTE_LIB", _default)).resolve()
+if not LIB.is_file():
+    raise ImportError(f"Build with bash scripts/build.sh before importing transformer_kernel ({LIB})")
+torch.ops.load_library(str(LIB))
+
+
+class Ops(NamedTuple):
+    flash_fwd: object
+    flash_bwd: object
+    paged_decode_fwd: object
+    paged_decode_fp8_fwd: object
+    fused_qk_rmsnorm_mrope_paged_kv_quant_append: object
+
+
+# ================= 显式指向已验证的 v0，未知版本不能悄悄回落 =================
+_tk = torch.ops.transformer_kernel
+_fd = torch.ops.cute_flashdecoding
+_V0 = Ops(_tk.flash_fwd, _tk.flash_bwd, _fd.paged_decode_fwd, _fd.paged_decode_fp8_fwd,
+          _tk.fused_qk_rmsnorm_mrope_paged_kv_quant_append)
+
+
+def get_ops(version="v0"):
+    if version != "v0":
+        raise ValueError(f"unavailable kernel version {version!r}")
+    return _V0

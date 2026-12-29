@@ -23,7 +23,8 @@ def sources(hashes, expected):
     require(set(hashes) == set(expected), "missing source")
     for path, sha in hashes.items():
         # The v0 packaging step replaced both build entry points after E06.
-        archived = {"CMakeLists.txt": "tests/fixtures/20261227/CMakeLists.txt",
+        archived = {"src/flashattention/flash_cute.py": "src/flashattention/versions/v0_e06_baseline/flash_cute.py",
+                    "CMakeLists.txt": "tests/fixtures/20261227/CMakeLists.txt",
                     "src/flashdecoding/setup.py": "src/flashdecoding/versions/v0_e06_paged_baseline/setup.py"}
         require(m.digest(ROOT / archived.get(path, path)) == sha, path)
 

@@ -42,8 +42,14 @@ endif()
 add_library(flash_cute SHARED
   src/flashattention/versions/v0_e06_baseline/forward.cu
   src/flashattention/versions/v0_e06_baseline/backward.cu
+  src/flashattention/versions/v1_kv_pipe_reg_diet/forward.cu
+  src/flashattention/versions/v1_kv_pipe_reg_diet/backward.cu
+  src/flashattention/versions/v2_causal_sched_gqa_d256/forward.cu
+  src/flashattention/versions/v2_causal_sched_gqa_d256/backward.cu
+  src/flashattention/versions/v2_causal_sched_gqa_d256/prefill.cu
   "${FD_SOURCE}"
   src/flashattention/ops.cpp
+  src/flashattention/version_ops.cpp
   src/fused_ops/versions/v0_block_smem_naive_fused/append.cu)
 set_target_properties(flash_cute PROPERTIES CUDA_STANDARD 20 CUDA_STANDARD_REQUIRED YES
   CXX_STANDARD 20 CXX_STANDARD_REQUIRED YES CUDA_RUNTIME_LIBRARY Shared

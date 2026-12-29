@@ -1,11 +1,12 @@
-"""与 dsl/flash_attn_autograd.py 同接口的 CuTe C++ 后端。
+"""与 dsl/flash_attn_autograd.py 同接口。D64 BF16 训练默认 v2，另有独立 GQA 前向。
 
 flash_fwd_cute 返回 O、L2。flash_attn_func 只返回 O，默认使用分块 torch 反向；
 use_cute_bwd() 选择 C++ 分离版，use_cute_bwd(fused=True) 选择融合版。
 两种 C++ 反向也可直接调用。所有发射使用 Q 所在设备的 PyTorch 当前流。
 """
 import ctypes as c
-from functools import lru_cache
+from functools import lru_cache, partial
+from contextvars import ContextVar
 import os
 from pathlib import Path
 
@@ -55,13 +56,38 @@ def _config(*, bq=64, bk=64, stages=2, reverse_blocks=True, ilp_reduce=False,
                    alias_q,smem_slack,use_swizzle)
 
 
+# ================= 版本和历史扫参分开管理。反向绑定前向时的版本 =================
+_VERSION = ContextVar("flash_version", default="v2")
+_CUSTOM = bool(_parse_env_kw())
 _FWD = _config(**_parse_env_kw())
+
+
+def set_version(version="v2"):
+    """仅影响当前上下文新建的调用，不切换已经创建的 runner 或计算图。"""
+    if version not in ("v0","v1","v2"):
+        raise ValueError(f"unknown FlashAttention version {version!r}")
+    _VERSION.set(version)
+
+
+def _ops(version):
+    from transformer_kernel import get_ops
+    return get_ops(version)
+
+
+def flash_prefill(q,k,v,causal=False,*,cu_seqlens_q=None,cu_seqlens_k=None,
+                  max_seqlen_q=0,max_seqlen_k=0,bottom_right=None):
+    """v2 推理。4D [B,N,H,D] 或 packed [T,H,D]，返回 O 与同顺序 FP32 L2。"""
+    if _VERSION.get() != "v2":
+        raise ValueError("GQA prefill requires v2")
+    return _ops("v2").flash_fwd(q,k,v,causal,cu_seqlens_q,cu_seqlens_k,
+                                max_seqlen_q,max_seqlen_k,bottom_right)
 
 
 def set_fwd_config(**kw):
     """按 DSL 同名参数选预编译布局。无参数恢复默认；已创建的 runner 保留旧配置。"""
-    global _FWD
+    global _FWD, _CUSTOM
     _FWD = _config(**kw)
+    _CUSTOM = bool(kw)
 
 
 def _check(Q, K, V, is_causal):
@@ -96,18 +122,29 @@ def make_fwd_runner(Q, K, V, is_causal=False):
     Q, K, V = map(_prep, (Q,K,V))
     O = torch.empty_like(Q)
     L2 = torch.empty(Q.shape[:2], device=Q.device, dtype=torch.float32)
-    run = _bind(library().flash_fwd_cute, (Q,K,V,O,L2), is_causal, c.pointer(_FWD))
+    # (1) 显式 DSL tile 扫描使用 v0 的 Config ABI。无覆盖参数时选用独立的版本符号。
+    version = _VERSION.get()
+    if version == "v0" or _CUSTOM:
+        run = _bind(library().flash_fwd_cute, (Q,K,V,O,L2), is_causal, c.pointer(_FWD))
+    else:
+        _ops(version)
+        fn = getattr(torch.ops.transformer_kernel, f"fa_{version}_out")
+        run = partial(fn,Q,K,V,is_causal,O,L2)
     return run, O, L2
 
 
 def flash_fwd_cute(Q, K, V, is_causal=False):
     """返回 BF16 O[B,Nq,64] 与 FP32 L2[B,Nq]，因果掩码左上对齐。"""
+    version = _VERSION.get()
+    if not _CUSTOM and version != "v0":
+        _check(Q,K,V,is_causal)
+        return _ops(version).flash_fwd(Q,K,V,is_causal)
     run, O, L2 = make_fwd_runner(Q,K,V,is_causal)
     run()
     return O, L2
 
 
-def _backward(Q, K, V, O, L2, dO, is_causal, need, fused):
+def _backward(Q, K, V, O, L2, dO, is_causal, need, fused, version=None):
     _check(Q, K, V, is_causal)
     if len(need) != 3 or not all(isinstance(v, bool) for v in need):
         raise ValueError("need must contain three booleans")
@@ -117,6 +154,11 @@ def _backward(Q, K, V, O, L2, dO, is_causal, need, fused):
             raise ValueError("incompatible O, L2 or dO")
     if not any(need):
         return None, None, None
+    # (2) 新版一次 dispatcher 调用提交所有梯度，未请求项保持 DSL 的 None 约定。
+    version = version or _VERSION.get()
+    if version != "v0":
+        grads = _ops(version).flash_bwd(Q,K,V,O,L2,dO,is_causal,fused)
+        return tuple(t if requested else None for t,requested in zip(grads,need))
     Q, K, V, O, L2, dO = map(_prep, (Q,K,V,O,L2,dO))
     dQ = torch.empty_like(Q) if need[0] and not fused else None
     dK = torch.empty_like(K) if need[1] else None
@@ -169,7 +211,11 @@ class FlashAttnFunction(torch.autograd.Function):
         O, L2 = flash_fwd_cute(Q,K,V,is_causal)
         ctx.save_for_backward(Q,K,V,O,L2)
         ctx.is_causal = is_causal
-        ctx.bwd = _BWD_IMPL
+        # (3) 捕获当前版本。两张计算图允许交错反传，用户自定义的 backward 仍按原接口调用。
+        if _BWD_IMPL is flash_bwd_cute or _BWD_IMPL is flash_bwd_cute_fused:
+            ctx.bwd = partial(_backward, fused=_BWD_IMPL is flash_bwd_cute_fused, version=_VERSION.get())
+        else:
+            ctx.bwd = _BWD_IMPL
         return O
 
     @staticmethod

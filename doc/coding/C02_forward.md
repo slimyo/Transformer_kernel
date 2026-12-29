@@ -30,7 +30,7 @@ PY
 | `_vt`、`_g2s` | `transpose_view`、`stage` | 转置仍指向同一物理地址，越界向量变为零 |
 | `kernel` 的序言、主循环、收尾 | [flash_fwd](../../src/flashattention/forward.cu#L59-L151) | 等待组数、掩码、P 的舍入点、只写一次 L2 |
 
-[src/flashattention/flash_cute.py · 93–100](../../src/flashattention/flash_cute.py#L93-L100)
+[src/flashattention/versions/v0_e06_baseline/flash_cute.py · 93–100](../../src/flashattention/versions/v0_e06_baseline/flash_cute.py#L93-L100)
 
 ```python
 def make_fwd_runner(Q, K, V, is_causal=False):

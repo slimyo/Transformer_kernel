@@ -45,7 +45,7 @@ if __name__ == "__main__":
     ap.add_argument("op",choices=("flash","decode"))
     which = ap.parse_args().op
     torch.backends.cuda.matmul.allow_tf32 = False
-    assert get_ops() is get_ops("v0")
+    assert get_ops() is get_ops("v2")
     try:
         get_ops("unavailable")
     except ValueError:
