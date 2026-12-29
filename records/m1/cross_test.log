@@ -1,0 +1,3 @@
+PASS torch.ops flash_fwd + flash_bwd, both masks and gradient routes
+PASS torch.ops paged_decode D128/D256, same and E4M3
+PASS fused v0 8 matrix cases quick

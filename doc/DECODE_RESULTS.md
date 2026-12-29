@@ -78,7 +78,7 @@ F/E00_fp8_baselines 的 Triton 标记 speed_ref_only 且未过严格参考，排
 | max_err_vs_triton | 0.001282 |
 | passed | True |
 
-## 公开测量文件 SHA-256
+## 测量文件 SHA-256
 
 - records/flashdecoding/F/results/E00_fp8_baselines.json  
   18435866626182a77f4c92cb69909141da296d74e9c707f81bcf2ac0d0fee59d
@@ -130,18 +130,3 @@ F/E00_fp8_baselines 的 Triton 标记 speed_ref_only 且未过严格参考，排
 
 - records/flashdecoding/R/profile/ncu_E04_L32768.csv  
   ba1a28234bb499d9d1148936e1006528573d8ff3a19825693cd2599ffe4e4d54
-
-## 独立任务 · 不合并到 Decode 排名
-
-融合算子 W5，BF16，预热 20 次，计时 100 次，flush_l2=true。每行 correct=true。RMS 形状 [4096,2048]，RoPE [4096,2,8,1]。原件见 [融合结果](../records/fused_ops/)。
-
-| 算子 | 实现 | 中位 μs |
-| --- | --- | --- |
-| rms | eager | 583.68 |
-| rms | sgl_kernel | 88.096 |
-| rms | custom | 88.064 |
-| rope | sgl_mrope | 18.432 |
-| rope | sgl_triton | 18.432 |
-| rope | custom | 18.432 |
-
-QSA [搬运](../records/qsa_uva/phase_a_uva_pcie.json) 1 CTA × 1024 线程，2048 miss token，12.008 GB/s。[换页核](../records/qsa_uva/step2_kernel_bench.json) hot=16384、bs=1、0% 命中，71.26 μs。[系统摘要](../records/qsa_uva/step3b_nsys_opt.json) 1260 次，中位 14.27 μs，仅供定位。修复前后另见 [反例](../records/qsa_uva/fix1/s1_2_repro_before.json) 和 [差分](../records/qsa_uva/fix1/s1_2_diff.json)。各文件摘要见 [manifest](../records/manifest.json)。

@@ -1,0 +1,21 @@
+Cuda compilation tools, release 13.0, V13.0.88
+ptxas info    : Compiling entry function '_ZN7prep_v013append_kernelIN3c108BFloat16ELi256EEEvNS_6ParamsE' for 'sm_120'
+ptxas info    : Function properties for _ZN7prep_v013append_kernelIN3c108BFloat16ELi256EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 28 registers, used 1 barriers, 1024 bytes smem
+ptxas info    : Compile time = 13.553 ms
+ptxas info    : Compiling entry function '_ZN7prep_v013append_kernelIN3c108BFloat16ELi128EEEvNS_6ParamsE' for 'sm_120'
+ptxas info    : Function properties for _ZN7prep_v013append_kernelIN3c108BFloat16ELi128EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 30 registers, used 1 barriers, 512 bytes smem
+ptxas info    : Compile time = 11.861 ms
+ptxas info    : Compiling entry function '_ZN7prep_v013append_kernelIN3c104HalfELi256EEEvNS_6ParamsE' for 'sm_120'
+ptxas info    : Function properties for _ZN7prep_v013append_kernelIN3c104HalfELi256EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 28 registers, used 1 barriers, 1024 bytes smem
+ptxas info    : Compile time = 11.729 ms
+ptxas info    : Compiling entry function '_ZN7prep_v013append_kernelIN3c104HalfELi128EEEvNS_6ParamsE' for 'sm_120'
+ptxas info    : Function properties for _ZN7prep_v013append_kernelIN3c104HalfELi128EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 30 registers, used 1 barriers, 512 bytes smem
+ptxas info    : Compile time = 10.975 ms

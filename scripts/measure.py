@@ -134,44 +134,8 @@ def result():
            '## 构造元数据的 32 次 AttentionBackend 图循环',
            f'[原件](../{path(GRAPH).relative_to(ROOT)}) · 同 H 改 L=32768，FP8。表内为整段循环，结果与误差均取同一行。',
            table(['字段','值'],[(k,v) for k,v in g.items() if k.startswith(('sglang','max_err','passed'))]),
-           '## 公开测量文件 SHA-256',*['- '+str(f.relative_to(ROOT))+'  \n  '+digest(f) for f in sorted(FD.glob('*/results/*.json'))+sorted(FD.glob('*/profile/*.csv'))]]
-    oth=side()
-    text+=['## 独立任务 · 不合并到 Decode 排名',
-           '融合算子 W5，BF16，预热 20 次，计时 100 次，flush_l2=true。每行 correct=true。RMS 形状 [4096,2048]，RoPE [4096,2,8,1]。原件见 [融合结果](../records/fused_ops/)。',
-           table(['算子','实现','中位 μs'],[[op,k,v] for op in ('rms','rope') for k,v in oth[op].items()]),
-           f"QSA [搬运](../records/qsa_uva/phase_a_uva_pcie.json) 1 CTA × 1024 线程，2048 miss token，{oth['uva_gbs']} GB/s。[换页核](../records/qsa_uva/step2_kernel_bench.json) hot=16384、bs=1、0% 命中，{oth['swap_us']} μs。[系统摘要](../records/qsa_uva/step3b_nsys_opt.json) {oth['calls']} 次，中位 {oth['trace_us']} μs，仅供定位。修复前后另见 [反例](../records/qsa_uva/fix1/s1_2_repro_before.json) 和 [差分](../records/qsa_uva/fix1/s1_2_diff.json)。各文件摘要见 [manifest](../records/manifest.json)。"]
+           '## 测量文件 SHA-256',*['- '+str(f.relative_to(ROOT))+'  \n  '+digest(f) for f in sorted(FD.glob('*/results/*.json'))+sorted(FD.glob('*/profile/*.csv'))]]
     return '\n\n'.join(text)+'\n'
-
-
-
-def side():
-    data={}
-    for k,shape in [('rms',[4096,2048]),('rope',[4096,2,8,1])]:
-        rows={}
-        for f in sorted((EV/'fused_ops'/k).glob('*.json')):
-            j=json.loads(f.read_text())
-            r=j['workloads']['W5']
-            check((j['device'],j['warmup'],j['iters'],j['flush_l2'])==(GPU,20,100,True),f)
-            check(r['correct'] is True and r['shape']==shape and r['dtype']=='bfloat16',f)
-            rows[j['impl']]=round(r['median_us'],3)
-        data[k]=rows
-    u=EV/'qsa_uva'
-    a=json.loads((u/'phase_a_uva_pcie.json').read_text())
-    check(a['correctness_pass'] is True and a['device']==GPU,'UVA')
-    row=one(a['uva_benchmarks'],name='packed_288_1cta_1024t',hit_pct=0,misses=2048,
-            pattern='qsa_block4',grid=1,block=1024,layers=1)
-    check(abs(288*2048/1000/row['median_us']-row['eff_gbps'])<.002,row)
-    b=json.loads((u/'step2_kernel_bench.json').read_text())
-    check(b['test_1_fp4_quant']['passed'] and all(x['passed'] and x['decode_mismatched_bytes']==0
-          for x in b['test_2_decode_cudagraph']),'QSA')
-    swap=one(b['test_4_microbenchmark_1m'],kernel='fused_qsa_lru_swap_uva_B16384',hot_b=16384,bs=1,hit_pct=0)
-    trace=json.loads((u/'step3b_nsys_opt.json').read_text())['nsys_analysis']['hisparse_kernels']['fused_qsa_lru_swap_uva_kernel']
-    before,after,diff=[json.loads((u/'fix1'/('s1_2_'+k+'.json')).read_text()) for k in ['repro_before','fix_after','diff']]
-    check(before['all_passed'] is False and before['cpu_address_model']['corrupted']
-          and after['all_passed'] and diff['all_passed'] and after['so_sha256']==diff['so_sha256']
-          and diff['negative_control_corrupt_slot']['corrupted_slot_diff_bytes']>0
-          and diff['cross_stream_delay_injection']['negative_without_wait_event_diff_bytes']>0,'FIX-1 controls')
-    return dict(**data,uva_gbs=row['eff_gbps'],swap_us=swap['median_us'],trace_us=trace['median_us'],calls=trace['calls'])
 
 if __name__=='__main__':
     print(result(),end='')

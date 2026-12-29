@@ -4,7 +4,7 @@
 
 [顶层设计](doc/DESIGN.md)　·　[解码优化](doc/DECODE_OPT.md)　·　[寄存器交互实验](doc/layout.html)　·　[面试白板题](doc/INTERVIEW.md)
 
-[实卡复测](doc/VALIDATION.md)　·　[开始学习](doc/START.md)　·　[构建与运行](doc/BUILD.md)　·　[笔试工作区](practice/README.md)
+[统一构建与 v0 结果](doc/M1.md)　·　[E06 历史实测](doc/VALIDATION.md)　·　[开始学习](doc/START.md)　·　[构建与运行](doc/BUILD.md)　·　[笔试工作区](practice/README.md)
 
 ## 先动手
 
@@ -14,7 +14,7 @@ bash scripts/check_layout.sh               # 用 NVCC 在主机验证五组 CuTe
 bash practice/run.sh 00                     # CUDA 热身题
 bash scripts/check_gpu.sh flash             # 编译并对拍 FlashAttention
 bash scripts/check_gpu.sh decode            # 编译并对拍 FlashDecoding
-bash scripts/check_gpu.sh fused             # 编译并对拍两种融合算子
+bash scripts/check_gpu.sh fused             # 编译并对拍 Qwen4 前处理
 ```
 
 训练入口为 `flash_attn_func`，默认使用 DSL 的分块 torch 反向。先调用 `use_cute_bwd()` 或 `use_cute_bwd(fused=True)` 使用 C++ 反向。
@@ -27,8 +27,9 @@ GPU 命令的目标机为 RTX 5070 Ti，请先看[环境配置](doc/BUILD.md)。
 |---|---|---|
 | 历史 KV 太长，怎样让多个头共读并且并行归一化？ | [FlashDecoding](src/flashdecoding/flash_decoding_cute.cu) | [全矩阵与切分对照](doc/VALIDATION.md) · [历史矩阵](doc/DECODE_RESULTS.md) |
 | 不保留完整概率矩阵，怎样算训练前向和梯度？ | [CuTe C++](src/flashattention/) · [DSL 对照](src/flashattention/dsl/) | [两种反向的三路实测](doc/VALIDATION.md) · [改写前的消融](doc/FLASH_RESULTS.md) |
-| 残差和角度能少读几次？ | [融合核](src/fused_ops/csrc/) | [RMSNorm](bench/rms/correctness.py) · [M-RoPE](bench/rope/correctness.py) |
-| 历史分层后，命中槽位为何也可能读错？ | [旧单行 UVA 实验](src/qsa_uva/) | [回绕反例与适用边界](doc/coding/C07_fusion.md) |
+| 交错 Q/Gate 怎样旋转并追加到分页 KV？ | [前处理 v0](src/fused_ops/versions/v0_block_smem_naive_fused/append.cu) | [原理](doc/study/S07_fusion.md) · [对拍](tests/fused_check.py) |
+
+三个算子共用根目录 CMake 工程和 torch.ops 注册。[FlashAttention](src/flashattention/EVOLUTION.md)、[FlashDecoding](src/flashdecoding/EVOLUTION.md)、[Qwen4 前处理](src/fused_ops/EVOLUTION.md) 分别记录对应版本的资源与证据。
 
 `src/` 放实现，`tests/` 放专项验证，`bench/` 放对照、计时和外部后端适配，`scripts/` 放构建、采集与复算脚本，`records/` 放只读结果。历史源码快照在 `tests/fixtures/20261227/`，只用于归档校验与还原。新构建产物和试跑数据使用 `build/`、`runs/` 或扩展的原位构建目录。`practice/` 与正式算子相互独立。
 

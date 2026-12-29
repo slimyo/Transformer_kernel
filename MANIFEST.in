@@ -1,0 +1,2 @@
+include CMakeLists.txt scripts/build.sh
+recursive-include src *.cpp *.cu *.cuh

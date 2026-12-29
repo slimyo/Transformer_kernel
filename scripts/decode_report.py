@@ -37,6 +37,8 @@ def report():
     for path,digest in doc['source_sha256'].items():
         if path == 'src/flashdecoding/flash_decoding_cute.cu':
             data = recorded_kernel()
+        elif path == 'src/flashdecoding/setup.py':
+            data = (ROOT/'src/flashdecoding/versions/v0_e06_paged_baseline/setup.py').read_bytes()
         elif path == 'bench/flashdecoding/correctness.py':
             data = (ROOT/'tests/fixtures/20261227'/path).read_bytes()
         else:

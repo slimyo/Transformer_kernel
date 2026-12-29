@@ -1,0 +1,3 @@
+========= COMPUTE-SANITIZER
+PASS torch.ops paged_decode D128/D256, same and E4M3
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)

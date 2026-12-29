@@ -30,7 +30,6 @@ def check_lab():
         metrics=m.profile(i)
         assert metrics[0]==('128' if i==4 else '140')
     assert m.profile(3)[5:7]==['0','0'] and m.profile(0)[4]=='82393'
-    for k,v in [('rms',88.064),('rope',18.432)]:assert m.side()[k]['custom']==v
     from scripts.decode_report import recorded_kernel
     def blob(data):
         return hashlib.sha1(f'blob {len(data)}\0'.encode()+data).hexdigest()
@@ -51,7 +50,7 @@ def check_lab():
             for L in (1,17,33,65):
                 assert lab.vector_error(L,ps,5,d)<1e-12
     assert lab.trace()['token']==10119
-    print('PASS  evidence rows, counterexamples, ring controls, 16 dense vs paged vector cases')
+    print('PASS  evidence rows, counterexamples, 16 dense vs paged vector cases')
 
 def check_fp8_layout():
     # Track the bytes supplied to B and the output elements returned in C.
@@ -75,20 +74,27 @@ def check_fp8_layout():
 
 
 def static_review():
-    for tree in ('src','bench','tests','scripts'):
+    for tree in ('src','bench','tests','scripts','transformer_kernel'):
         for p in (root/tree).rglob('*'):
             if p.suffix in ('.cu','.py'):
                 code=p.read_text()
-                assert '/data2/' not in code or tree=='tests',p
+                assert not re.search(r'/data[0-9]+/', code),p
                 if p.suffix=='.py':ast.parse(code)
+    for op,v,files in (
+        ("flashattention","v0_e06_baseline",("forward.cu","backward.cu","tiles.cuh","flash_cute.py")),
+        ("flashdecoding","v0_e06_paged_baseline",("flash_decoding_cute.cu",))):
+        directory=root/'src'/op
+        for name in files:
+            assert (directory/name).read_bytes()==(directory/"versions"/v/name).read_bytes()
     fd=root/'src/flashdecoding'
     cu=(fd/'flash_decoding_cute.cu').read_text()
     py=(root/'bench/flashdecoding/correctness.py').read_text()
     for op in ('paged_decode_fwd','paged_decode_fp8_fwd'):
         assert 'cute_flashdecoding' in py and op in py and cu.count('m.impl("'+op+'"')==2
     assert 'getCurrentCUDAStream' in cu and 'TORCH_LIBRARY(cute_flashdecoding' in cu
-    setup=(fd/'setup.py').read_text()
-    assert 'cute_flashdecoding_ext' in setup and 'sm_120' in setup and '_check_cuda_version' not in setup
+    build=(root/'CMakeLists.txt').read_text()
+    assert '80;89;90;120' in build and 'get_device_capability' in build
+    assert 'CMAKE_CUDA_ARCHITECTURES' in build and (root/'setup.py').is_file()
     # Extract only the two pure host arithmetic functions. No module import or benchmark.
     for name,path in [('_choose_splits','correctness.py'),('_choose_v2_splits','sglang_backend_v2.py')]:
         node=next(x for x in ast.walk(ast.parse((root/'bench/flashdecoding'/path).read_text()))
@@ -103,20 +109,20 @@ def static_review():
                         args=(B,4,d,L,fp)
                         if name=='_choose_splits':args=(type('Plan',(),{'split_mode':'v2'})(),)+args
                         assert space[name](*args)==lab.plan(B,L,d,4,fp)[1],args
-    assert 'qwen4_custom_ops._C' in (root/'src/fused_ops/setup.py').read_text()
-    qsa=(root/'src/qsa_uva/qsa_hisparse_ops.cu').read_text()
-    for fn in set(re.findall(r'lib\.(qsa_\w+)\.argtypes',(root/'src/qsa_uva/qsa_hisparse_runtime.py').read_text())):
-        assert fn in qsa,fn
+    for path, names in [('flashattention/ops.cpp',('flash_fwd','flash_bwd')),
+                        ('fused_ops/versions/v0_block_smem_naive_fused/append.cu',
+                         ('fused_qk_rmsnorm_mrope_paged_kv_quant_append',))]:
+        src=(root/'src'/path).read_text()
+        assert path in build and 'getCurrentCUDAStream' in src
+        assert all(src.count('m.impl("'+name+'"')==2 for name in names)
     print('PASS  source paths, Python syntax, registration, 360 split-plan comparisons')
 
 def check_records():
     from scripts import flash_report as fa, decode_report as fd, validation_report as current
+    from scripts import v0_report as v0
     items = m.manifest()
     files = {p for p in (root/'records').rglob('*') if p.is_file()}
     assert files == {root/x['path'] for x in items} | {root/'records/manifest.json'}
-    for kind,n in (("rms",7),("rope",8)):
-        txt=(root/f'records/fused_ops/check_{kind}.log').read_text()
-        assert txt.count("[PASS]")==n and "[FAIL]" not in txt
     for tool in ("memcheck","racecheck","synccheck"):
         ok = '0 hazards displayed (0 errors, 0 warnings)' if tool=='racecheck' else 'ERROR SUMMARY: 0 errors'
         for log in (root/f'records/flashattention/{tool}_fixed.log',current.EVIDENCE/f'{tool}.log'):
@@ -124,6 +130,13 @@ def check_records():
             assert ok in txt and "PASS" in txt
     for name, fn in [('VALIDATION',current.report),('FLASH_RESULTS',fa.report),('DECODE_FOCUS',fd.report),('DECODE_RESULTS',m.result)]:
         assert (root/f'doc/{name}.md').read_text() == fn(), name
+    text = v0.report()
+    assert (root/"doc/M1.md").read_text() == text
+    for op,table in v0.evolution_tables(text):
+        assert (root/"src"/op/"EVOLUTION.md").read_text().endswith(table),op
+    check = v0.read(v0.PREP/"correctness.json")
+    check["cases"].pop()
+    rejects(lambda:v0.verify_append(v0.read(v0.PREP/"bench.json"),check))
     row = current.read("fp8_full")["backends"]["cute_v2"]["points"][-1]
     row["post"]["passed"] = False
     rejects(lambda:current.check_events(row, rounded=True))
@@ -137,7 +150,7 @@ def check_records():
     assert [r['kv_dtype'] for r in decode]==['same','fp8_e4m3']
     assert all(r['passed'] and len(r['cases'])==18 and r['cuda_graph_passed']
                and r['torch_compile_passed'] for r in decode)
-    print(f"PASS  {len(items)} artifacts, four generated reports, historical hashes, unchanged decode instructions and recorded checks")
+    print(f"PASS  {len(items)} artifacts, five generated reports, historical hashes, unchanged decode instructions and recorded checks")
 
 
 def check_docs():
@@ -147,7 +160,8 @@ def check_docs():
     assert all(len(list((docs/d).glob("*.md")))>=8 for d in ("study","coding"))
     refs=set()
     num=0
-    for f in [root/'README.md',root/'practice/README.md',*docs.rglob("*.md")]:
+    for f in [root/'README.md',root/'practice/README.md',*docs.rglob("*.md"),
+              *(root/'src').glob('*/EVOLUTION.md')]:
         text=f.read_text()
         assert text.count('```')%2==0 and '\n@@' not in text,f
         for rel in re.findall(r'\]\(([^ )]+)\)',text):

@@ -1,0 +1,61 @@
+Cuda compilation tools, release 13.0, V13.0.88
+ptxas info    : Compiling entry function '_ZN7cute_fd36flash_decoding_stage1_d128_v2_kernelI6__halfLi32ELi2EEEvPKT_S4_S4_PKiS6_PfS7_PS2_iiiiif' for 'sm_120'
+ptxas info    : Function properties for _ZN7cute_fd36flash_decoding_stage1_d128_v2_kernelI6__halfLi32ELi2EEEvPKT_S4_S4_PKiS6_PfS7_PS2_iiiiif
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 80 registers, used 1 barriers, 32768 bytes smem
+ptxas info    : Compile time = 128.098 ms
+ptxas info    : Compiling entry function '_ZN7cute_fd31flash_decoding_stage1_v4_kernelI6__halfLi256ELi16ELi2EEEvPKT_S4_S4_PKiS6_PfS7_PS2_iiiiif' for 'sm_120'
+ptxas info    : Function properties for _ZN7cute_fd31flash_decoding_stage1_v4_kernelI6__halfLi256ELi16ELi2EEEvPKT_S4_S4_PKiS6_PfS7_PS2_iiiiif
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 80 registers, used 1 barriers, 33280 bytes smem
+ptxas info    : Compile time = 96.765 ms
+ptxas info    : Compiling entry function '_ZN7cute_fd36flash_decoding_stage1_d128_v2_kernelI13__nv_bfloat16Li32ELi2EEEvPKT_S4_S4_PKiS6_PfS7_PS2_iiiiif' for 'sm_120'
+ptxas info    : Function properties for _ZN7cute_fd36flash_decoding_stage1_d128_v2_kernelI13__nv_bfloat16Li32ELi2EEEvPKT_S4_S4_PKiS6_PfS7_PS2_iiiiif
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 80 registers, used 1 barriers, 32768 bytes smem
+ptxas info    : Compile time = 121.495 ms
+ptxas info    : Compiling entry function '_ZN7cute_fd31flash_decoding_stage1_v4_kernelI13__nv_bfloat16Li256ELi16ELi2EEEvPKT_S4_S4_PKiS6_PfS7_PS2_iiiiif' for 'sm_120'
+ptxas info    : Function properties for _ZN7cute_fd31flash_decoding_stage1_v4_kernelI13__nv_bfloat16Li256ELi16ELi2EEEvPKT_S4_S4_PKiS6_PfS7_PS2_iiiiif
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 80 registers, used 1 barriers, 33280 bytes smem
+ptxas info    : Compile time = 91.840 ms
+ptxas info    : Compiling entry function '_ZN7cute_fd31flash_decoding_stage2_v4_kernelI6__halfLi128EEEvPKfS3_PT_iif' for 'sm_120'
+ptxas info    : Function properties for _ZN7cute_fd31flash_decoding_stage2_v4_kernelI6__halfLi128EEEvPKfS3_PT_iif
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 40 registers, used 1 barriers, 1048 bytes smem
+ptxas info    : Compile time = 30.648 ms
+ptxas info    : Compiling entry function '_ZN7cute_fd36flash_decoding_fp8_stage1_mma_kernelI6__halfLi128ELi64ELi4ELi2EEEvPKT_PKhS6_PKiS8_PfS9_PS2_iiiiiff' for 'sm_120'
+ptxas info    : Function properties for _ZN7cute_fd36flash_decoding_fp8_stage1_mma_kernelI6__halfLi128ELi64ELi4ELi2EEEvPKT_PKhS6_PKiS8_PfS9_PS2_iiiiiff
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 132 registers, used 1 barriers, 32768 bytes smem
+ptxas info    : Compile time = 89.062 ms
+ptxas info    : Compiling entry function '_ZN7cute_fd31flash_decoding_stage2_v4_kernelI6__halfLi256EEEvPKfS3_PT_iif' for 'sm_120'
+ptxas info    : Function properties for _ZN7cute_fd31flash_decoding_stage2_v4_kernelI6__halfLi256EEEvPKfS3_PT_iif
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 40 registers, used 1 barriers, 1048 bytes smem
+ptxas info    : Compile time = 30.822 ms
+ptxas info    : Compiling entry function '_ZN7cute_fd36flash_decoding_fp8_stage1_mma_kernelI6__halfLi256ELi32ELi2ELi2EEEvPKT_PKhS6_PKiS8_PfS9_PS2_iiiiiff' for 'sm_120'
+ptxas info    : Function properties for _ZN7cute_fd36flash_decoding_fp8_stage1_mma_kernelI6__halfLi256ELi32ELi2ELi2EEEvPKT_PKhS6_PKiS8_PfS9_PS2_iiiiiff
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 214 registers, used 1 barriers, 32768 bytes smem
+ptxas info    : Compile time = 96.098 ms
+ptxas info    : Compiling entry function '_ZN7cute_fd31flash_decoding_stage2_v4_kernelI13__nv_bfloat16Li128EEEvPKfS3_PT_iif' for 'sm_120'
+ptxas info    : Function properties for _ZN7cute_fd31flash_decoding_stage2_v4_kernelI13__nv_bfloat16Li128EEEvPKfS3_PT_iif
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 40 registers, used 1 barriers, 1048 bytes smem
+ptxas info    : Compile time = 31.844 ms
+ptxas info    : Compiling entry function '_ZN7cute_fd36flash_decoding_fp8_stage1_mma_kernelI13__nv_bfloat16Li128ELi64ELi4ELi2EEEvPKT_PKhS6_PKiS8_PfS9_PS2_iiiiiff' for 'sm_120'
+ptxas info    : Function properties for _ZN7cute_fd36flash_decoding_fp8_stage1_mma_kernelI13__nv_bfloat16Li128ELi64ELi4ELi2EEEvPKT_PKhS6_PKiS8_PfS9_PS2_iiiiiff
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 128 registers, used 1 barriers, 32768 bytes smem
+ptxas info    : Compile time = 89.030 ms
+ptxas info    : Compiling entry function '_ZN7cute_fd31flash_decoding_stage2_v4_kernelI13__nv_bfloat16Li256EEEvPKfS3_PT_iif' for 'sm_120'
+ptxas info    : Function properties for _ZN7cute_fd31flash_decoding_stage2_v4_kernelI13__nv_bfloat16Li256EEEvPKfS3_PT_iif
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 40 registers, used 1 barriers, 1048 bytes smem
+ptxas info    : Compile time = 31.074 ms
+ptxas info    : Compiling entry function '_ZN7cute_fd36flash_decoding_fp8_stage1_mma_kernelI13__nv_bfloat16Li256ELi32ELi2ELi2EEEvPKT_PKhS6_PKiS8_PfS9_PS2_iiiiiff' for 'sm_120'
+ptxas info    : Function properties for _ZN7cute_fd36flash_decoding_fp8_stage1_mma_kernelI13__nv_bfloat16Li256ELi32ELi2ELi2EEEvPKT_PKhS6_PKiS8_PfS9_PS2_iiiiiff
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 210 registers, used 1 barriers, 32768 bytes smem
+ptxas info    : Compile time = 97.243 ms

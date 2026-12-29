@@ -24,12 +24,12 @@
 | [04 分页与切分](study/S04_decode.md) | [plan、页表与 launch](coding/C04_decode.md) | 算出位置 10119 的地址、段号和工作区大小 |
 | [05 半 warp 特化](study/S05_d128.md) | [115、179、163 的交接](coding/C05_d128.md) | 分别画出搬运、点积、保管分数、写回的线程分配 |
 | [06 E4M3 与 MMA](study/S06_fp8.md) | [从两个字节到 float4](coding/C06_fp8.md) | 解释 K/V 缩放点，给出两级合并的必要条件 |
-| [07 融合与复用](study/S07_fusion.md) | [RMSNorm、旋转和历史错读](coding/C07_fusion.md) | 解释原位写与槽位复用需要的依赖 |
+| [07 注意力前处理](study/S07_fusion.md) | [Q/Gate、旋转与 KV 写页](coding/C07_fusion.md) | 推导归一化、旋转和物理槽地址 |
 | [08 验证与计时](study/S08_bench.md) | [原始样本和 NCU](coding/C08_bench.md) | 指出能支持结论的数据及不能归因的差异 |
 
 ## 复测该看哪一行
 
-先看 [2026-12-29 实卡报告](VALIDATION.md)。把 B=1 的 1K 和 32K 因果前反向放在一起，看融合的收益为何反转。再把解码主形状固定，分别观察换 KV 格式和只改 split 的差别。最后用 NCU 的发射次序检查自己的解释。
+先看 [M1 统一构建基线](M1.md)，再对照 [E06 实卡报告](VALIDATION.md)。把 B=1 的 1K 和 32K 因果前反向放在一起，看融合的收益为何反转。再把解码主形状固定，分别观察换 KV 格式和只改 split 的差别。最后用 NCU 的发射次序检查自己的解释。
 
 - **当前训练核**按 [DSL 接口](BUILD.md) 使用。先看 [CuTe 分区](../src/flashattention/tiles.cuh)、[前向](../src/flashattention/forward.cu)、[反向](../src/flashattention/backward.cu)，再用 [接口测试](../tests/flash_api.py) 对照 DSL。[2026-12-27 三路计时](FLASH_RESULTS.md) 归属旧 C++ 源码。
 - **解码核**只改了注释。读 [早期 B=4 主形状复测](DECODE_FOCUS.md) 和 [历史矩阵](DECODE_RESULTS.md) 时，区分 B=1 的诊断与 B=4 的事件计时。数值验证使用对应缓存格式作为参考，尚未评估模型质量。

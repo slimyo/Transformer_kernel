@@ -22,7 +22,10 @@ def read(name):
 def sources(hashes, expected):
     require(set(hashes) == set(expected), "missing source")
     for path, sha in hashes.items():
-        require(m.digest(ROOT / path) == sha, path)
+        # The v0 packaging step replaced both build entry points after E06.
+        archived = {"CMakeLists.txt": "tests/fixtures/20261227/CMakeLists.txt",
+                    "src/flashdecoding/setup.py": "src/flashdecoding/versions/v0_e06_paged_baseline/setup.py"}
+        require(m.digest(ROOT / archived.get(path, path)) == sha, path)
 
 
 def flash(mode):
@@ -63,7 +66,11 @@ def decode_sources(doc, runner):
 def matrix(name, kv, count, route="cute_v2"):
     doc = read(name)
     decode_sources(doc, "bench.py")
-    require(dict(tag=name, suite=name, kv_mode=kv, gpu=m.GPU, warmup=10, iters=30,
+    return verify_matrix(doc, name, kv, count, route, name)
+
+
+def verify_matrix(doc, name, kv, count, route, tag):
+    require(dict(tag=tag, suite=name, kv_mode=kv, gpu=m.GPU, warmup=10, iters=30,
                  seed=42, l2_flush_mib=256).items() <= doc.items(), name)
     backend = doc["backends"][route]
     require(m.valid(backend, route), "unverified or fallback")
@@ -87,6 +94,10 @@ def matrix(name, kv, count, route="cute_v2"):
 def focus():
     doc = read("focus")
     decode_sources(doc, "focus.py")
+    return verify_focus(doc)
+
+
+def verify_focus(doc):
     expected = dict(B=4, Hq=32, Hkv=4, L=131072, D=128, page_size=16, seed=42, device=m.GPU,
                     q="bf16", warmup=10, repeats=30, flush_bytes=256*1024**2)
     require(expected.items() <= doc.items() and len(doc["runs"]) == 2, "focus")
@@ -124,10 +135,6 @@ def report():
         fa.verify_errors(case, True)
     for check, kv in zip(read("decode_check"), ("same", "fp8_e4m3"), strict=True):
         decode_cases(check, kv)
-    for op, count in (("rms", 7), ("rope", 8)):
-        data = read(op)
-        require(data["impl"] == "custom" and len(data["workloads"]) == count and
-                all(x["correct"] for x in data["workloads"].values()), op)
     contexts = dict(x.split() for x in (EVIDENCE/"contexts.log").read_text().splitlines())
     for stage in ("focus", "fp8_full", "bf16_fp16_full", "v1_d128_regression", "fp8_e00",
                   "nc_flash", "nc_fused", "nc_decode", *(f"fa_{m}_{i}" for m in ("split", "fused") for i in range(1, 4))):
@@ -210,14 +217,13 @@ def report():
               "## 4 其余检查与边界", "",
               f"- CMake 和直接 NVCC 两条路径均完成前向与反向对拍。DSL 独立测试通过前向 30 例、自动求导 11 组、分离反向 9 组、融合反向 12 组。[memcheck]({records}/memcheck.log) 覆盖 32 组专项，"
               f"[racecheck]({records}/racecheck.log) 与 [synccheck]({records}/synccheck.log) 覆盖尾块和缓冲复用，仅过滤本项目的三个训练核名。",
-              f"- [解码专项]({records}/decode_check.json) 覆盖变长、未对齐、不同页长和高幅值。[输入对照]({records}/inputs.log) 验证降低生成器峰值后 12 组数据一致。",
-              f"- [RMSNorm]({records}/rms.json) 7 组、[M-RoPE]({records}/rope.json) 8 组在独立基准中再次对拍通过。"]
+              f"- [解码专项]({records}/decode_check.json) 覆盖变长、未对齐、不同页长和高幅值。[输入对照]({records}/inputs.log) 验证降低生成器峰值后 12 组数据一致。"]
     graph = read("graph32")
     points = graph["cuda_graph_32layer_loop"]
     require(graph["all_passed"] and len(points) == 8 and
             all(x["num_layers"] == 32 and x["passed"] for x in points), "graph")
     lines += [f"- [32 层图循环]({records}/graph32.json) 共 8 点，校验目标为 FlashInfer TC。此处是合成后端调用，"
-              "未评估真实服务吞吐、模型质量或历史 UVA 交换分支。"]
+              "未评估真实服务吞吐和模型质量。"]
     return "\n".join(lines) + "\n"
 
 

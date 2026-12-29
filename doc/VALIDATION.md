@@ -92,5 +92,4 @@ CuTe v2，随机页表，种子 42。每种存储先跑 18 个专项、CUDA Grap
 
 - CMake 和直接 NVCC 两条路径均完成前向与反向对拍。DSL 独立测试通过前向 30 例、自动求导 11 组、分离反向 9 组、融合反向 12 组。[memcheck](../records/validation_20261229/memcheck.log) 覆盖 32 组专项，[racecheck](../records/validation_20261229/racecheck.log) 与 [synccheck](../records/validation_20261229/synccheck.log) 覆盖尾块和缓冲复用，仅过滤本项目的三个训练核名。
 - [解码专项](../records/validation_20261229/decode_check.json) 覆盖变长、未对齐、不同页长和高幅值。[输入对照](../records/validation_20261229/inputs.log) 验证降低生成器峰值后 12 组数据一致。
-- [RMSNorm](../records/validation_20261229/rms.json) 7 组、[M-RoPE](../records/validation_20261229/rope.json) 8 组在独立基准中再次对拍通过。
-- [32 层图循环](../records/validation_20261229/graph32.json) 共 8 点，校验目标为 FlashInfer TC。此处是合成后端调用，未评估真实服务吞吐、模型质量或历史 UVA 交换分支。
+- [32 层图循环](../records/validation_20261229/graph32.json) 共 8 点，校验目标为 FlashInfer TC。此处是合成后端调用，未评估真实服务吞吐和模型质量。

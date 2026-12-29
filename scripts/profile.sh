@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-out="${1:?usage: bash scripts/profile.sh NEW.csv [flash|fused|decode]}"
+out="${1:?usage: bash scripts/profile.sh NEW.csv [flash|fused|decode|append]}"
 [[ ! -e "$out" && ! -e "$out.log" ]] || { echo "Output exists" >&2; exit 2; }
 extra=()
 case "${2:-flash}" in
+  append) target=bench/fused_ops/bench.py; kernels=(append_kernel);;
   fused) target=bench/flashattention.py; kernels=(flash_fwd flash_grad row_delta); extra=(--fused);;
   flash) target=bench/flashattention.py; kernels=(flash_fwd flash_grad row_delta);;
   decode) target=bench/flashdecoding/focus.py; kernels=(flash_decoding_stage1_d128 flash_decoding_fp8_stage1 flash_decoding_stage2);;
-  *) echo "expected flash, fused or decode" >&2; exit 2;;
+  *) echo "expected flash, fused, decode or append" >&2; exit 2;;
 esac
 counters=(
   gpu__time_duration.sum dram__bytes.sum

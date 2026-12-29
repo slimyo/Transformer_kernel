@@ -1,0 +1,3 @@
+========= COMPUTE-SANITIZER
+PASS fused v0 8 matrix cases quick
+========= ERROR SUMMARY: 0 errors

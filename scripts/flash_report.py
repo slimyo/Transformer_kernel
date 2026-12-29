@@ -52,8 +52,8 @@ def load():
         verify(run)
         require(run["sources"].keys()==runs[2]["sources"].keys(),"source list")
         for name,sha in run["sources"].items():
-            # The original benchmark hashes predate the layout rewrite. Unchanged
-            # dependencies (CMake, DSL) are still checked against the working tree.
+            # The original benchmark hashes predate the layout rewrite. The original
+            # CMake project is archived too. Unchanged DSL files remain in the working tree.
             archived = ROOT/"tests/fixtures/20261227"/name
             path = archived if archived.is_file() else ROOT/name
             if i<2 and name.endswith("backward.cu"):

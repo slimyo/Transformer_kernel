@@ -1,0 +1,2446 @@
+{
+  "cases": [
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 420,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 420,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 421,
+      "passed": true,
+      "max_abs": [
+        3.814697265625e-06,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 421,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 422,
+      "passed": true,
+      "max_abs": [
+        0.0009765625,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 422,
+      "passed": true,
+      "max_abs": [
+        0.0009765625,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 423,
+      "passed": true,
+      "max_abs": [
+        0.00048828125,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 423,
+      "passed": true,
+      "max_abs": [
+        0.00048828125,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 424,
+      "passed": true,
+      "max_abs": [
+        0.001953125,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 424,
+      "passed": true,
+      "max_abs": [
+        0.001953125,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 425,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 425,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 426,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 426,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 427,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 427,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 428,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 428,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 429,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 429,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 430,
+      "passed": true,
+      "max_abs": [
+        6.103515625e-05,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 430,
+      "passed": true,
+      "max_abs": [
+        0.000244140625,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 431,
+      "passed": true,
+      "max_abs": [
+        0.0001220703125,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 431,
+      "passed": true,
+      "max_abs": [
+        0.0001220703125,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 432,
+      "passed": true,
+      "max_abs": [
+        0.001953125,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 432,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 433,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 433,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 434,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 434,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 435,
+      "passed": true,
+      "max_abs": [
+        3.0517578125e-05,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 256,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 435,
+      "passed": true,
+      "max_abs": [
+        3.0517578125e-05,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 436,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 436,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 437,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 437,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 438,
+      "passed": true,
+      "max_abs": [
+        0.0001220703125,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 438,
+      "passed": true,
+      "max_abs": [
+        0.0001220703125,
+        0.0,
+        0.000244140625,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 439,
+      "passed": true,
+      "max_abs": [
+        0.00048828125,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 439,
+      "passed": true,
+      "max_abs": [
+        0.00048828125,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 440,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 440,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0078125,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 441,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 441,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 442,
+      "passed": true,
+      "max_abs": [
+        0.000244140625,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 442,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 443,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 443,
+      "passed": true,
+      "max_abs": [
+        0.0009765625,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 444,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 444,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 445,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 445,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 446,
+      "passed": true,
+      "max_abs": [
+        1.52587890625e-05,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 446,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 447,
+      "passed": true,
+      "max_abs": [
+        3.0517578125e-05,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 447,
+      "passed": true,
+      "max_abs": [
+        3.0517578125e-05,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 448,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 448,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 449,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 449,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 450,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 450,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 451,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 16,
+      "hk": 2,
+      "d": 128,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 451,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 452,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 452,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 453,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 453,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 454,
+      "passed": true,
+      "max_abs": [
+        0.0009765625,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 454,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 455,
+      "passed": true,
+      "max_abs": [
+        0.000244140625,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 455,
+      "passed": true,
+      "max_abs": [
+        0.000244140625,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 456,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 456,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 457,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 457,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 458,
+      "passed": true,
+      "max_abs": [
+        0.0009765625,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 458,
+      "passed": true,
+      "max_abs": [
+        0.0009765625,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 459,
+      "passed": true,
+      "max_abs": [
+        0.000244140625,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 459,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 460,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 460,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 461,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 461,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 462,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        1.52587890625e-05,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 462,
+      "passed": true,
+      "max_abs": [
+        7.62939453125e-06,
+        0.0,
+        1.52587890625e-05,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 463,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 463,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 464,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 464,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 465,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 465,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 466,
+      "passed": true,
+      "max_abs": [
+        0.0001220703125,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 466,
+      "passed": true,
+      "max_abs": [
+        0.0001220703125,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 467,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 256,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 467,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 468,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 468,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 469,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 469,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 470,
+      "passed": true,
+      "max_abs": [
+        0.0009765625,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 470,
+      "passed": true,
+      "max_abs": [
+        0.0001220703125,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 471,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": true,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 471,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 472,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 472,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 473,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 473,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 474,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 474,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 475,
+      "passed": true,
+      "max_abs": [
+        3.0517578125e-05,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": true,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 475,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 476,
+      "passed": true,
+      "max_abs": [
+        1.52587890625e-05,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 476,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 477,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 477,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 478,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 478,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 479,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": false,
+      "axes": true,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 479,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 480,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 480,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 481,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.bfloat16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 481,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.02
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": false,
+      "seed": 482,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": false,
+      "round_norm": true,
+      "seed": 482,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": false,
+      "seed": 483,
+      "passed": true,
+      "max_abs": [
+        2.384185791015625e-07,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    },
+    {
+      "hq": 8,
+      "hk": 1,
+      "d": 128,
+      "gate": false,
+      "axes": false,
+      "dtype": "torch.float16",
+      "fp8": true,
+      "round_norm": true,
+      "seed": 483,
+      "passed": true,
+      "max_abs": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "tol": 0.002
+    }
+  ],
+  "rejected": 11,
+  "cuda_graph": true,
+  "torch_compile": true,
+  "side_stream": true,
+  "edge_tokens": [
+    0,
+    1,
+    3,
+    32
+  ]
+}

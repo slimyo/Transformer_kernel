@@ -9,10 +9,12 @@
 | 核对现有结果与文档 | Python 3.10+ 标准库、Bash | `bash scripts/offline.sh` |
 | 练习 CUDA 手写核 | C++17、NVCC，CMake 3.22+ 可选 | `bash practice/run.sh 00` |
 | 编译、对拍全部主算子 | 下述实卡环境 | `bash scripts/check_gpu.sh all` |
-| 单独构建 C++ FlashAttention | C++17、NVCC、CuTe 头 | `bash scripts/build.sh` |
+| 统一构建三个算子 | C++20、CMake 3.22+、PyTorch、NVCC、CuTe 头 | `bash scripts/build.sh` |
 | 三路计时和性能采样 | PyTorch、可选 CuTe DSL、有计数器访问权的 ncu | [第 8 章操作步骤](coding/C08_bench.md) |
 
-构建与验证在一张 RTX 5070 Ti 上完成，指定物理卡 1 后进程内看到的是 cuda:0。C++ 前向/反向用 NVCC 12.8.61、CUTLASS 4.5.0 头文件，CMake 3.31.6 和直接 nvcc 两种构建均已验证。PyTorch 2.14.1+cu130 的扩展使用 NVCC 13.0.88。Python 3.11，FlashInfer 0.7.4，原 DSL 对照使用 nvidia-cutlass-dsl 4.8.0，NCU 2025.1。目标为 sm_120。其他 GPU 需各自核对指令和编译支持，练习区的架构设置独立于主项目。
+## 统一构建与版本选择
+
+M1 的 CUDA 核共用一份 `libflash_cute.so`。实测环境为 Linux、RTX 5070 Ti、Python 3.11、PyTorch 2.14.1+cu130、NVCC 13.0.88、CUTLASS 4.5.0、CMake 3.31.6。对拍 DSL 时另需 nvidia-cutlass-dsl，本次为 4.8.0。E06 的 FA 历史采样使用 NVCC 12.8，编译资源与本轮有区别。
 
 ```bash
 # 激活装有 PyTorch 的环境后，先运行 nvidia-smi 确认可用卡。
@@ -25,7 +27,30 @@ python3 -c 'import torch; print(torch.__version__,torch.version.cuda,torch.cuda.
 bash scripts/check_gpu.sh all
 ```
 
-`CUTLASS_INC` 必须包含 `cute/tensor.hpp`。未设置时脚本尝试从 FlashInfer 包获取。PyTorch 扩展还需要 setuptools 与可用的 C++ 编译器，推荐使用 ninja。`TORCH_CUDA_HOME` 仅在编译 PyTorch 扩展的子 shell 生效，未指定时优先尝试 PyTorch 环境中的 `nvidia/cuXX` 工具链。保留 PyTorch 自带版本检查。切换环境后在干净副本重新构建，避免误读旧共享库或 CMake 缓存。
+`CUTLASS_INC` 指向包含 `cute/tensor.hpp` 的目录，可从 FlashInfer 包自动定位。脚本按 `TORCH_CUDA_HOME`、`CUDA_HOME`、PyTorch 环境的 `nvidia/cuXX` 和系统 PATH 查找工具链。PyTorch 与 NVCC 的 CUDA 主版本需相同。首次配置默认取当前卡的计算能力。指定物理卡后，进程内的首卡为 cuda:0。更换工具链或架构请另选构建目录。无可见卡时默认编译下列四种架构。
+
+```bash
+# 以下两种方式任选。多架构的 CUDA Toolkit 需要支持 sm_120，例如 CUDA 12.8 或 13.0。
+ARCH='80;89;90;120' TK_BUILD_DIR=build/fat bash scripts/build.sh
+python3 -m pip wheel --no-build-isolation --no-deps -w runs/wheels .
+```
+
+仅构建 wheel 时仍需用 pip 安装生成的文件。从源码树运行时，默认载入 `build/libflash_cute.so`，也可以导出 `FLASH_CUTE_LIB="$PWD/build/fat/libflash_cute.so"`。安装 wheel 后从源码树外导入 `transformer_kernel` 即可。wheel 包含 torch.ops 接口，DSL 对拍和教学脚本保留在源码树中。
+
+```python
+import torch
+import transformer_kernel as tk
+
+ops = tk.get_ops(version="v0")       # 不传版本也使用 v0
+q,k,v,go = [torch.randn(2,97,64,device="cuda",dtype=torch.bfloat16) for _ in range(4)]
+o,l2 = ops.flash_fwd(q,k,v,True)
+dq,dk,dv = ops.flash_bwd(q,k,v,o,l2,go,True,True)
+print(torch.ops.transformer_kernel.flash_fwd.default._schema)
+print(torch.ops.cute_flashdecoding.paged_decode_fwd.default._schema)
+print(torch.ops.transformer_kernel.fused_qk_rmsnorm_mrope_paged_kv_quant_append.default._schema)
+```
+
+手动梯度走显式 `flash_bwd`。可微接口和配置扫描仍使用下一节的 `flash_cute.py`。解码沿用 `torch.ops.cute_flashdecoding` 中的同型和 E4M3 接口。`CuteBackend("v2")` 的参数表示历史分段策略，与源码版本 v0 是两个维度。Ampere 缺少 E06 的 E4M3 转半精度指令，多架构构建仅在生成目录引入[兼容分支](../src/flashdecoding/fp8_conversion.cuh)，封存文件不变。
 
 ## 2 按 DSL 接口调用 CuTe C++
 
@@ -102,12 +127,11 @@ compute-sanitizer --tool synccheck --error-exitcode 1 "${filters[@]}" python3 -B
 
 ### 2.3 还原历史实验
 
-[历史计时](FLASH_RESULTS.md)、[memcheck](../records/flashattention/memcheck_fixed.log)、[racecheck](../records/flashattention/racecheck_fixed.log) 与 [synccheck](../records/flashattention/synccheck_fixed.log) 归属原 C++ 版本。[归档快照](../tests/fixtures/20261227/) 保留已被替换的文件，未改动的 DSL 与 CMake 从主目录取。离线报告仍校验采集时记录的哈希。复建旧单缓冲对照请在临时副本运行，若复建双缓冲则跳过 patch。
+[历史计时](FLASH_RESULTS.md)、[memcheck](../records/flashattention/memcheck_fixed.log)、[racecheck](../records/flashattention/racecheck_fixed.log) 与 [synccheck](../records/flashattention/synccheck_fixed.log) 归属原 C++ 版本。[归档快照](../tests/fixtures/20261227/) 保留已被替换的文件，CMake 与原构建脚本在快照中，未变的 DSL 从主目录取。离线报告仍校验采集时记录的哈希。复建旧单缓冲对照请在临时副本运行，若复建双缓冲则跳过 patch。
 
 ```bash
 work=$(mktemp -d)
-cp CMakeLists.txt "$work/"
-cp -r src scripts "$work/"
+cp -rL src "$work/"
 cp -r tests/fixtures/20261227/. "$work/"
 ( cd "$work" && patch -p0 ) < records/flashattention/single-buffer.patch
 ( cd "$work" && unset FLASH_CUTE_LIB && bash scripts/build.sh && python3 -B bench/flashattention.py --dsl --out baseline.json )
@@ -142,16 +166,20 @@ python3 -B bench/flashdecoding/bench.py --tag "${tag}_split_fp8" --suite fp8_e00
 
 [后端图循环](../bench/flashdecoding/sglang_backend_v2.py) 需要匹配版本的 SGLang 与 FlashInfer，`SGLANG_PY` 可指向含 sglang 包的目录。执行 `python3 -B bench/flashdecoding/sglang_backend_v2.py` 会写入 `runs/results/E05c_sglang_32l_cg.json`，请使用干净的运行目录。复测八点在同一份输入上重复调用 32 层，用 FlashInfer TC 比较末次输出。该测量未覆盖完整模型或外部服务。
 
-## 4 融合算子与历史 UVA 案例
+## 4 Qwen4 注意力前处理 v0
+
+[CUDA 接口](../src/fused_ops/versions/v0_block_smem_naive_fused/append.cu) 的 `fused_qk_rmsnorm_mrope_paged_kv_quant_append` 按头读取 [T,W] 的 BF16/FP16 投影视图。W 为 `((1+has_gate)×Hq+2×Hkv)×D`，列连续，行跨度至少为 W。D 为 128 或 256。权重 [D] 两份，匹配 X 精度或同为 FP32。Gate 在每个 Q 头之后，无 Gate 时返回 [T,0,D]。
+
+`positions` 是 int32 或 int64 的 [T] 或 [3,T]，有效位置须落在 FP32 旋转表 [L,64] 内。`out_cache_loc[T]` 指向 [P,S,Hkv,D] 或 [P×S,Hkv,D] 页池中的物理行，负值和超容量值跳过写入。非负有效槽须互异，各个输出池与输入不能重叠。除 X 外均为同设备连续张量。E4M3 池的 K/V 比例为各自反量化使用的正数，归一化默认 eps=1e-6、shift=1，转回激活精度后做旋转。
 
 ```bash
 bash scripts/check_gpu.sh fused
 mkdir -p runs
-run=$(mktemp -d runs/fused.XXXXXX)
-python3 -B bench/rms/bench.py --impl custom --out "$run/rms.json"
-python3 -B bench/rope/bench.py --impl custom --out "$run/rope.json"
+run=$(mktemp -d runs/prep.XXXXXX)
+python3 -B tests/fused_check.py --out "$run/check.json"
+python3 -B bench/fused_ops/bench.py --out "$run/bench.json"
+bash scripts/profile.sh "$run/ncu.csv" append
+bash scripts/sanitize.sh "$run/sanitizer"  # 三个算子各跑三种检查
 ```
 
-`qwen4_custom_ops._C` 通过 torch.ops 加载。RMSNorm 原位更新输入与残差，要求末维为正且为 8 的倍数。旋转核的快路径针对 256 维头的前 64 维，使用匹配的轴配置和三角表。向量化调用需保证地址对齐。[本轮验证](VALIDATION.md) 包含两项算子的正确性和独立计时原件，历史对照仍保留原采样版本。
-
-[旧版 QSA](../src/qsa_uva/) 和 [微基准](../bench/qsa_uva/) 只供研究单行交换和跨流依赖。依赖其对应的 SGLang、压缩 KV 格式、映射锁页主存与匹配的本地库接口。[回绕反例](coding/C07_fusion.md) 已知多行或回滚场景可能读错，未纳入一键 GPU 检查。不要将修订版库混入旧接口，也不要用这一支验证服务正确性。
+[源码走读](coding/C07_fusion.md) · [基准与 FP32 参考](../bench/fused_ops/correctness.py) · [三算子 v0 记录](M1.md)

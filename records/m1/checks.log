@@ -1,0 +1,29 @@
+Cuda compilation tools, release 13.0, V13.0.88
+-- Transformer_kernel CUDA architectures: 120
+PASS torch.ops flash_fwd + flash_bwd, both masks and gradient routes
+PASS 32 shapes/masks, 5 rejections, side stream and FP32 autograd
+PASS DSL API, 22 tile/mask combinations, view copies, runner reuse, 16 need/route cases
+PASS shared-memory reuse and tails
+PASS torch.ops paged_decode D128/D256, same and E4M3
+PASS 12 byte-identical paged inputs including cache bytes, scales and page tables
+[CUDA_GRAPH] cute_v2 kv=same: PASS
+[TORCH_COMPILE fullgraph=True] cute_v2 kv=same: PASS
+[CUDA_GRAPH] cute_v2 kv=fp8_e4m3: PASS
+[TORCH_COMPILE fullgraph=True] cute_v2 kv=fp8_e4m3: PASS
+[FP8 V_SCALE SPLIT1 vs SPLIT8] D=128: PASS (max_abs=0.015625, v_scale=0.05170)
+[FP8 V_SCALE SPLIT1 vs SPLIT8] D=256: PASS (max_abs=0.031250, v_scale=0.05621)
+PASS 36 decode checks, graph, compile and split scale
+PASS fused v0 128 matrix cases graph, compile, stream, rejects
+PASS DSL {'causal': True, 'fused': False, 'grad_max_abs': [0.0, 0.0, 0.0]}
+PASS DSL {'causal': True, 'fused': True, 'grad_max_abs': [0.0, 0.0, 0.0]}
+PASS DSL {'causal': False, 'fused': False, 'grad_max_abs': [0.0, 0.0, 0.0]}
+PASS DSL {'causal': False, 'fused': True, 'grad_max_abs': [0.0, 0.0, 0.0]}
+1/9 Test #1: p00_add ..........................   Passed    0.24 sec
+2/9 Test #2: p01_relu .........................***Skipped   0.00 sec
+3/9 Test #3: p02_reduce .......................***Skipped   0.00 sec
+4/9 Test #4: p03_transpose ....................***Skipped   0.00 sec
+5/9 Test #5: p04_rms ..........................***Skipped   0.00 sec
+6/9 Test #6: p05_softmax ......................***Skipped   0.00 sec
+7/9 Test #7: p06_gemm .........................***Skipped   0.00 sec
+8/9 Test #8: p07_attention ....................***Skipped   0.00 sec
+9/9 Test #9: p08_decode .......................***Skipped   0.00 sec

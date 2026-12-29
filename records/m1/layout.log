@@ -1,0 +1,6 @@
+PASS BQ=32 BK=32 copy, swizzle, transpose, C rows and C -> A
+PASS BQ=64 BK=32 copy, swizzle, transpose, C rows and C -> A
+tid 11: C(0) = (2,6), C layout = ((_2,_2),_1,_8):((_1,_2),_0,_4), A layout = ((_2,_2,_2),_1,_4):((_1,_2,_4),_0,_8)
+PASS BQ=64 BK=64 copy, swizzle, transpose, C rows and C -> A
+PASS BQ=128 BK=64 copy, swizzle, transpose, C rows and C -> A
+PASS BQ=128 BK=128 copy, swizzle, transpose, C rows and C -> A

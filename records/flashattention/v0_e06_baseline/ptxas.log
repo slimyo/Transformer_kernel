@@ -1,0 +1,51 @@
+Cuda compilation tools, release 13.0, V13.0.88
+ptxas info    : Compiling entry function '_ZN2fa10flash_gradILb0ELb0EEEvPKN7cutlass10bfloat16_tES4_S4_S4_PKfS6_PS2_S7_S7_Pfiib' for 'sm_120'
+ptxas info    : Function properties for _ZN2fa10flash_gradILb0ELb0EEEvPKN7cutlass10bfloat16_tES4_S4_S4_PKfS6_PS2_S7_S7_Pfiib
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 168 registers, used 1 barriers, 32768 bytes smem
+ptxas info    : Compile time = 137.812 ms
+ptxas info    : Compiling entry function '_ZN2fa10flash_gradILb1ELb0EEEvPKN7cutlass10bfloat16_tES4_S4_S4_PKfS6_PS2_S7_S7_Pfiib' for 'sm_120'
+ptxas info    : Function properties for _ZN2fa10flash_gradILb1ELb0EEEvPKN7cutlass10bfloat16_tES4_S4_S4_PKfS6_PS2_S7_S7_Pfiib
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 249 registers, used 1 barriers, 32768 bytes smem
+ptxas info    : Compile time = 167.114 ms
+ptxas info    : Compiling entry function '_ZN2fa10flash_gradILb1ELb1EEEvPKN7cutlass10bfloat16_tES4_S4_S4_PKfS6_PS2_S7_S7_Pfiib' for 'sm_120'
+ptxas info    : Function properties for _ZN2fa10flash_gradILb1ELb1EEEvPKN7cutlass10bfloat16_tES4_S4_S4_PKfS6_PS2_S7_S7_Pfiib
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 249 registers, used 1 barriers, 49152 bytes smem
+ptxas info    : Compile time = 211.637 ms
+ptxas info    : Compiling entry function '_ZN2fa9row_deltaEPKN7cutlass10bfloat16_tES3_Pfi' for 'sm_120'
+ptxas info    : Function properties for _ZN2fa9row_deltaEPKN7cutlass10bfloat16_tES3_Pfi
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 16 registers, used 0 barriers
+ptxas info    : Compile time = 2.649 ms
+ptxas info    : Compiling entry function '_ZN2fa9flash_fwdILi128ELi128ELb1EEEvPKN7cutlass10bfloat16_tES4_S4_PS2_PfiibNS_6ConfigE' for 'sm_120'
+ptxas info    : Function properties for _ZN2fa9flash_fwdILi128ELi128ELb1EEEvPKN7cutlass10bfloat16_tES4_S4_PS2_PfiibNS_6ConfigE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 179 registers, used 1 barriers
+ptxas info    : Compile time = 272.564 ms
+ptxas info    : Compiling entry function '_ZN2fa9flash_fwdILi128ELi64ELb1EEEvPKN7cutlass10bfloat16_tES4_S4_PS2_PfiibNS_6ConfigE' for 'sm_120'
+ptxas info    : Function properties for _ZN2fa9flash_fwdILi128ELi64ELb1EEEvPKN7cutlass10bfloat16_tES4_S4_PS2_PfiibNS_6ConfigE
+    8 bytes stack frame, 8 bytes spill stores, 8 bytes spill loads
+ptxas info    : Used 128 registers, used 1 barriers, 8 bytes cumulative stack size
+ptxas info    : Compile time = 231.793 ms
+ptxas info    : Compiling entry function '_ZN2fa9flash_fwdILi64ELi32ELb1EEEvPKN7cutlass10bfloat16_tES4_S4_PS2_PfiibNS_6ConfigE' for 'sm_120'
+ptxas info    : Function properties for _ZN2fa9flash_fwdILi64ELi32ELb1EEEvPKN7cutlass10bfloat16_tES4_S4_PS2_PfiibNS_6ConfigE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 124 registers, used 1 barriers
+ptxas info    : Compile time = 101.633 ms
+ptxas info    : Compiling entry function '_ZN2fa9flash_fwdILi32ELi32ELb1EEEvPKN7cutlass10bfloat16_tES4_S4_PS2_PfiibNS_6ConfigE' for 'sm_120'
+ptxas info    : Function properties for _ZN2fa9flash_fwdILi32ELi32ELb1EEEvPKN7cutlass10bfloat16_tES4_S4_PS2_PfiibNS_6ConfigE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 128 registers, used 1 barriers
+ptxas info    : Compile time = 104.075 ms
+ptxas info    : Compiling entry function '_ZN2fa9flash_fwdILi64ELi64ELb1EEEvPKN7cutlass10bfloat16_tES4_S4_PS2_PfiibNS_6ConfigE' for 'sm_120'
+ptxas info    : Function properties for _ZN2fa9flash_fwdILi64ELi64ELb1EEEvPKN7cutlass10bfloat16_tES4_S4_PS2_PfiibNS_6ConfigE
+    24 bytes stack frame, 28 bytes spill stores, 24 bytes spill loads
+ptxas info    : Used 128 registers, used 1 barriers, 24 bytes cumulative stack size
+ptxas info    : Compile time = 229.842 ms
+ptxas info    : Compiling entry function '_ZN2fa9flash_fwdILi64ELi64ELb0EEEvPKN7cutlass10bfloat16_tES4_S4_PS2_PfiibNS_6ConfigE' for 'sm_120'
+ptxas info    : Function properties for _ZN2fa9flash_fwdILi64ELi64ELb0EEEvPKN7cutlass10bfloat16_tES4_S4_PS2_PfiibNS_6ConfigE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 127 registers, used 1 barriers
+ptxas info    : Compile time = 205.034 ms
