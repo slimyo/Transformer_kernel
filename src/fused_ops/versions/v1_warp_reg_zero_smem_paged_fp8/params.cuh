@@ -1,7 +1,7 @@
 #pragma once
 // Qwen4 前处理 v1。每头只读一次激活，Q 与 Gate 分离，KV 落到扁平物理槽。
 // GPU 仅接收元数据和现有缓冲地址。与 v0 的资源及计时对照见 ../../EVOLUTION.md。
-// sm_120 Qwen4 对齐路径实测，BF16 / FP8 池各用 32 / 36 个寄存器，静态和动态共享内存均为 0 B。 详见 doc/M3.md。
+// sm_120 Qwen4 对齐路径实测，BF16 和 FP8 池都用 35 个寄存器，静态和动态共享内存均为 0 B。 详见 doc/M3.md。
 #include <cuda_runtime.h>
 #include <cstdint>
 

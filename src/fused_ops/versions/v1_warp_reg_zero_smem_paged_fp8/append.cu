@@ -1,7 +1,7 @@
 // Warp 寄存器版 QK RMSNorm、NeoX M-RoPE、Gate 和 paged KV 追加。
 // 每个 warp 的 32 个 lane 共享一个 head，D128 / D256 各占 4 / 8 个元素。
 // 不使用跨 warp 同步。另保留独立的 C++ 追加路径，供 SGLang 两条基线公平共用。
-// sm_120 Qwen4 对齐路径实测，BF16 / FP8 池各用 32 / 36 个寄存器，静态和动态共享内存均为 0 B。 详见 doc/M3.md。
+// sm_120 Qwen4 对齐路径实测，BF16 和 FP8 池都用 35 个寄存器，静态和动态共享内存均为 0 B。 详见 doc/M3.md。
 #include "params.cuh"
 #include <cuda_fp8.h>
 #include <cuda_bf16.h>

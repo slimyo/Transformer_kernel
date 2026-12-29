@@ -1,7 +1,7 @@
 #pragma once
 // Tensor Core 分页解码。每 warp 在独立的共享窗口中沿时间轴做在线 softmax。
 // 版本差异集中在 launch、分段映射和低精度选项。对照见 ../../EVOLUTION.md。
-// sm_120 单 warp D128 主核实测，BF16 / FP8 池各用 160 / 180 个寄存器，每线程均为 0 B spill。 详见 doc/M3.md。
+// sm_120 单 warp D128 主核，v1 的 BF16 / FP8 池各用 160 / 180 个寄存器，v2 整块特化为 182 / 200，均为 0 B spill。 详见 doc/M3.md。
 #include "online.cuh"
 #include "../v2_sm120_fp8_tc_mtp_varlen/native.cuh"
 namespace fd {

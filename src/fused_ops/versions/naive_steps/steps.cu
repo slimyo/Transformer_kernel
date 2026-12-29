@@ -1,5 +1,5 @@
 // 教学对照。把融合前处理拆为 1 次拆头、2 次 RMSNorm、2 次旋转、可选 2 次量化与 1 次写页。
-// 所有中间结果都写全局内存，便于逐核看读写成本。无性能结论，推导见 doc/NAIVE.md。
+// 所有中间结果都写全局内存，便于逐核看读写成本。实测见 doc/M3.md，推导见 doc/NAIVE.md。
 // sm_120 编译实测，22 个模板入口每线程 14–22 个寄存器。低寄存器数无法消除中间张量读写。 详见 doc/M3.md。
 #include "../v1_warp_reg_zero_smem_paged_fp8/params.cuh"
 #include <cute/tensor.hpp>
