@@ -27,5 +27,5 @@ counters=(
 ncu --profile-from-start off --csv --page raw --print-units base --metrics "$(IFS=,; echo "${counters[*]}")" \
   "${PYTHON:-python3}" -B bench/attention_m2.py "$mode" > "$out" 2>"$out.log" || { tail -25 "$out.log"; exit 1; }
 grep -q 'PROFILE_PASS' "$out.log"
-grep -q 'fa_v' "$out"
+grep -Eq 'flash_(fwd|gqa|grad)' "$out"
 echo "PASS profile $mode"

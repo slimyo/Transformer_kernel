@@ -137,7 +137,9 @@ __global__ __launch_bounds__(128,(D==256?1:2)) void flash_gqa(Wide a) {
             CUTE_UNROLL
             for (int x=0; x<size(score); ++x) {
                 int key=j*32+get<1>(coord(x));
-                if (key>=nk || (Causal && key>q0+get<0>(coord(x))+shift)) score(x)=-INFINITY;
+                // threadIdx.x 是 unsigned。先把局部行号变成有符号量，避免空行的负上界回绕。
+                int last_key=q0+int(get<0>(coord(x)))+shift;
+                if (key>=nk || (Causal && key>last_key)) score(x)=-INFINITY;
             }
         }
         fa_v1::update<false>(fa::rows_view(score),rows,m,sum,norm);
