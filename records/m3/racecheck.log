@@ -1,0 +1,5 @@
+========= COMPUTE-SANITIZER
+PASS extra decode 42
+PASS v1 width+9 8
+PASS M3 quick
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)

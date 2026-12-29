@@ -143,6 +143,19 @@ def check_records():
     report,table=m2.render()
     assert (root/"doc/M2.md").read_text()==report
     assert (root/"src/flashattention/EVOLUTION.md").read_text().endswith(table)
+    from scripts import m3_report as m3
+    report,tables=m3.render()
+    assert (root/"doc/M3.md").read_text()==report
+    for op,table in tables:
+        assert (root/"src"/op/"EVOLUTION.md").read_text().endswith(table)
+    # 抽一项破坏计时、图回写判定和容差。确认脚本不会把失败样本塞回可比集合。
+    rows=m3.matrix(m3.FD,True)
+    assert len(rows)==104 and len(m3.matrix(m3.OP,False))==36
+    point=next(iter(rows.values()))["v2"]
+    n=len(point["cold"])
+    rejects(lambda:m3.events(dict(point,cold=point["cold"][:-1]),True,n))
+    rejects(lambda:m3.events(dict(point,post=point["post"][:1]),True,n))
+    rejects(lambda:m3.events(dict(point,pre=dict(point["pre"],tol=.02)),True,n))
     # 证据自检。少一次事件、越过 FP16 容差或把峰值口径换掉，都必须拒绝。
     gate=m2.read(m2.RAW/"prefill_0.json")["points"][5]
     assert gate["dtype"]=="fp16"
@@ -171,7 +184,7 @@ def check_records():
     assert [r['kv_dtype'] for r in decode]==['same','fp8_e4m3']
     assert all(r['passed'] and len(r['cases'])==18 and r['cuda_graph_passed']
                and r['torch_compile_passed'] for r in decode)
-    print(f"PASS  {len(items)} artifacts, six generated reports, historical hashes, unchanged decode instructions and recorded checks")
+    print(f"PASS  {len(items)} artifacts, seven generated reports, historical hashes, unchanged decode instructions and recorded checks")
 
 
 def check_docs():
@@ -210,6 +223,8 @@ if __name__=='__main__':
         raise SystemExit('Use python without -O')
     check_lab()
     check_fp8_layout()
+    from scripts.m3_schedule import check as check_schedules
+    print("PASS  Split-KV intervals and inverse mapping",check_schedules())
     static_review()
     check_records()
     check_docs()

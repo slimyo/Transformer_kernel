@@ -1,0 +1,33 @@
+PASS v0 128 8
+PASS v1 128 8
+PASS strong 128 8
+PASS native32 128 8
+PASS naive 128 8
+PASS v0 128 16
+PASS v1 128 16
+PASS strong 128 16
+PASS native32 128 16
+PASS naive 128 16
+FAIL v0 1024 8 1 [[45, 11, 0, 143]] Tensor-likes are not equal!
+
+Mismatched elements: 1 / 270336 (0.0%)
+Greatest abs
+PASS v1 1024 8
+PASS strong 1024 8
+PASS native32 1024 8
+PASS naive 1024 8
+PASS v0 1024 16
+PASS v1 1024 16
+PASS strong 1024 16
+PASS native32 1024 16
+PASS naive 1024 16
+PASS v0 4096 8
+PASS v1 4096 8
+PASS strong 4096 8
+PASS native32 4096 8
+PASS naive 4096 8
+PASS v0 4096 16
+PASS v1 4096 16
+PASS strong 4096 16
+PASS native32 4096 16
+PASS naive 4096 16

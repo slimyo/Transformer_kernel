@@ -1,0 +1,244 @@
+{
+ "ablation": [
+  {
+   "tag": "v2",
+   "d": 128,
+   "dt": "torch.bfloat16",
+   "high_mag_qk": false,
+   "passed": true,
+   "finite": true,
+   "max_abs": 0.001953125,
+   "tol": 0.01
+  },
+  {
+   "tag": "native1",
+   "d": 128,
+   "dt": "torch.bfloat16",
+   "high_mag_qk": false,
+   "passed": false,
+   "finite": true,
+   "max_abs": 0.017578125,
+   "tol": 0.01
+  },
+  {
+   "tag": "native2",
+   "d": 128,
+   "dt": "torch.bfloat16",
+   "high_mag_qk": false,
+   "passed": false,
+   "finite": true,
+   "max_abs": 0.01849365234375,
+   "tol": 0.01
+  },
+  {
+   "tag": "v2",
+   "d": 128,
+   "dt": "torch.bfloat16",
+   "high_mag_qk": true,
+   "passed": true,
+   "finite": true,
+   "max_abs": 0.0,
+   "tol": 0.01
+  },
+  {
+   "tag": "native1",
+   "d": 128,
+   "dt": "torch.bfloat16",
+   "high_mag_qk": true,
+   "passed": false,
+   "finite": true,
+   "max_abs": 21.375,
+   "tol": 0.01
+  },
+  {
+   "tag": "native2",
+   "d": 128,
+   "dt": "torch.bfloat16",
+   "high_mag_qk": true,
+   "passed": false,
+   "finite": true,
+   "max_abs": 21.375,
+   "tol": 0.01
+  },
+  {
+   "tag": "v2",
+   "d": 128,
+   "dt": "torch.float16",
+   "high_mag_qk": false,
+   "passed": true,
+   "finite": true,
+   "max_abs": 0.000244140625,
+   "tol": 0.001
+  },
+  {
+   "tag": "native1",
+   "d": 128,
+   "dt": "torch.float16",
+   "high_mag_qk": false,
+   "passed": false,
+   "finite": true,
+   "max_abs": 0.020751953125,
+   "tol": 0.001
+  },
+  {
+   "tag": "native2",
+   "d": 128,
+   "dt": "torch.float16",
+   "high_mag_qk": false,
+   "passed": false,
+   "finite": true,
+   "max_abs": 0.02044677734375,
+   "tol": 0.001
+  },
+  {
+   "tag": "v2",
+   "d": 128,
+   "dt": "torch.float16",
+   "high_mag_qk": true,
+   "passed": true,
+   "finite": true,
+   "max_abs": 0.0,
+   "tol": 0.001
+  },
+  {
+   "tag": "native1",
+   "d": 128,
+   "dt": "torch.float16",
+   "high_mag_qk": true,
+   "passed": false,
+   "finite": true,
+   "max_abs": 20.5625,
+   "tol": 0.001
+  },
+  {
+   "tag": "native2",
+   "d": 128,
+   "dt": "torch.float16",
+   "high_mag_qk": true,
+   "passed": false,
+   "finite": true,
+   "max_abs": 20.5625,
+   "tol": 0.001
+  },
+  {
+   "tag": "v2",
+   "d": 256,
+   "dt": "torch.bfloat16",
+   "high_mag_qk": false,
+   "passed": true,
+   "finite": true,
+   "max_abs": 0.001953125,
+   "tol": 0.01
+  },
+  {
+   "tag": "native1",
+   "d": 256,
+   "dt": "torch.bfloat16",
+   "high_mag_qk": false,
+   "passed": false,
+   "finite": true,
+   "max_abs": 0.015625,
+   "tol": 0.01
+  },
+  {
+   "tag": "native2",
+   "d": 256,
+   "dt": "torch.bfloat16",
+   "high_mag_qk": false,
+   "passed": false,
+   "finite": true,
+   "max_abs": 0.021484375,
+   "tol": 0.01
+  },
+  {
+   "tag": "v2",
+   "d": 256,
+   "dt": "torch.bfloat16",
+   "high_mag_qk": true,
+   "passed": true,
+   "finite": true,
+   "max_abs": 0.0009765625,
+   "tol": 0.01
+  },
+  {
+   "tag": "native1",
+   "d": 256,
+   "dt": "torch.bfloat16",
+   "high_mag_qk": true,
+   "passed": false,
+   "finite": true,
+   "max_abs": 24.1875,
+   "tol": 0.01
+  },
+  {
+   "tag": "native2",
+   "d": 256,
+   "dt": "torch.bfloat16",
+   "high_mag_qk": true,
+   "passed": false,
+   "finite": true,
+   "max_abs": 24.1875,
+   "tol": 0.01
+  },
+  {
+   "tag": "v2",
+   "d": 256,
+   "dt": "torch.float16",
+   "high_mag_qk": false,
+   "passed": true,
+   "finite": true,
+   "max_abs": 0.000244140625,
+   "tol": 0.001
+  },
+  {
+   "tag": "native1",
+   "d": 256,
+   "dt": "torch.float16",
+   "high_mag_qk": false,
+   "passed": false,
+   "finite": true,
+   "max_abs": 0.0162353515625,
+   "tol": 0.001
+  },
+  {
+   "tag": "native2",
+   "d": 256,
+   "dt": "torch.float16",
+   "high_mag_qk": false,
+   "passed": false,
+   "finite": true,
+   "max_abs": 0.0184326171875,
+   "tol": 0.001
+  },
+  {
+   "tag": "v2",
+   "d": 256,
+   "dt": "torch.float16",
+   "high_mag_qk": true,
+   "passed": true,
+   "finite": true,
+   "max_abs": 0.0078125,
+   "tol": 0.001
+  },
+  {
+   "tag": "native1",
+   "d": 256,
+   "dt": "torch.float16",
+   "high_mag_qk": true,
+   "passed": false,
+   "finite": true,
+   "max_abs": 23.84375,
+   "tol": 0.001
+  },
+  {
+   "tag": "native2",
+   "d": 256,
+   "dt": "torch.float16",
+   "high_mag_qk": true,
+   "passed": false,
+   "finite": true,
+   "max_abs": 23.84375,
+   "tol": 0.001
+  }
+ ]
+}
