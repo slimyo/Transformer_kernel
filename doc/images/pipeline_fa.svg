@@ -1,35 +1,35 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="920" height="288" viewBox="0 0 920 288" role="img"><title>同一份共享内存何时可以覆盖</title><rect width="920" height="288" rx="15" fill="#f2f6f9"/><g font-family="WenQuanYi Zen Hei, Microsoft YaHei, sans-serif">
 <text x="24" y="36" text-anchor="start" font-weight="700" font-size="21" fill="#153453">同一份共享内存何时可以覆盖</text>
 <text x="246.5" y="72" text-anchor="middle" font-weight="500" font-size="16" fill="#19324b">序言</text>
-<text x="431.5" y="72" text-anchor="middle" font-weight="500" font-size="16" fill="#19324b">第 j 块上半段</text>
-<text x="616.5" y="72" text-anchor="middle" font-weight="500" font-size="16" fill="#19324b">第 j 块下半段</text>
-<text x="801.5" y="72" text-anchor="middle" font-weight="500" font-size="16" fill="#19324b">下一轮</text>
-<text x="22" y="109" text-anchor="start" font-weight="700" font-size="16" fill="#19324b">K 缓冲</text>
+<text x="431.5" y="72" text-anchor="middle" font-weight="500" font-size="16" fill="#19324b">第 0 轮</text>
+<text x="616.5" y="72" text-anchor="middle" font-weight="500" font-size="16" fill="#19324b">第 1 轮</text>
+<text x="801.5" y="72" text-anchor="middle" font-weight="500" font-size="16" fill="#19324b">第 2 轮</text>
+<text x="22" y="109" text-anchor="start" font-weight="700" font-size="16" fill="#19324b">KV 槽 0</text>
 <rect x="154.0" y="85" width="181.0" height="40" rx="6" fill="#e0e9ff"/>
-<text x="244.5" y="110.1" text-anchor="middle" font-weight="500" font-size="15" fill="#204b97">搬入 K₀</text>
+<text x="244.5" y="110.1" text-anchor="middle" font-weight="500" font-size="15" fill="#204b97">提交 KV₀</text>
 <rect x="339.0" y="85" width="181.0" height="40" rx="6" fill="#dbeaea"/>
-<text x="429.5" y="110.1" text-anchor="middle" font-weight="500" font-size="15" fill="#006663">读 Kⱼ 算分数</text>
+<text x="429.5" y="110.1" text-anchor="middle" font-weight="500" font-size="15" fill="#006663">读 KV₀</text>
 <rect x="524.0" y="85" width="181.0" height="40" rx="6" fill="#e0e9ff"/>
-<text x="614.5" y="110.1" text-anchor="middle" font-weight="500" font-size="15" fill="#204b97">写入 Kⱼ₊₁</text>
+<text x="614.5" y="110.1" text-anchor="middle" font-weight="500" font-size="15" fill="#204b97">提交 KV₂</text>
 <rect x="709.0" y="85" width="181.0" height="40" rx="6" fill="#dbeaea"/>
-<text x="799.5" y="110.1" text-anchor="middle" font-weight="500" font-size="15" fill="#006663">读下一块 K</text>
-<text x="22" y="160" text-anchor="start" font-weight="700" font-size="16" fill="#19324b">V 缓冲</text>
+<text x="799.5" y="110.1" text-anchor="middle" font-weight="500" font-size="15" fill="#006663">读 KV₂</text>
+<text x="22" y="160" text-anchor="start" font-weight="700" font-size="16" fill="#19324b">KV 槽 1</text>
 <rect x="154.0" y="136" width="181.0" height="40" rx="6" fill="#edeafb"/>
-<text x="244.5" y="161.1" text-anchor="middle" font-weight="500" font-size="15" fill="#50378c">发起 V₀</text>
+<text x="244.5" y="161.1" text-anchor="middle" font-weight="500" font-size="15" fill="#50378c">可供 Q 借用</text>
 <rect x="339.0" y="136" width="181.0" height="40" rx="6" fill="#edeafb"/>
-<text x="429.5" y="161.1" text-anchor="middle" font-weight="500" font-size="15" fill="#50378c">等待 Vⱼ 就绪</text>
+<text x="429.5" y="161.1" text-anchor="middle" font-weight="500" font-size="15" fill="#50378c">提交 KV₁</text>
 <rect x="524.0" y="136" width="181.0" height="40" rx="6" fill="#dbeaea"/>
-<text x="614.5" y="161.1" text-anchor="middle" font-weight="500" font-size="15" fill="#006663">读 Vⱼ 算输出</text>
+<text x="614.5" y="161.1" text-anchor="middle" font-weight="500" font-size="15" fill="#006663">读 KV₁</text>
 <rect x="709.0" y="136" width="181.0" height="40" rx="6" fill="#edeafb"/>
-<text x="799.5" y="161.1" text-anchor="middle" font-weight="500" font-size="15" fill="#50378c">写入 Vⱼ₊₁</text>
-<text x="22" y="211" text-anchor="start" font-weight="700" font-size="16" fill="#19324b">同步位置</text>
+<text x="799.5" y="161.1" text-anchor="middle" font-weight="500" font-size="15" fill="#50378c">提交空组</text>
+<text x="22" y="211" text-anchor="start" font-weight="700" font-size="16" fill="#19324b">入口依赖</text>
 <rect x="154.0" y="187" width="181.0" height="40" rx="6" fill="#ffebcf"/>
-<text x="244.5" y="212.1" text-anchor="middle" font-weight="500" font-size="15" fill="#99410c">等 Q、K₀</text>
+<text x="244.5" y="212.1" text-anchor="middle" font-weight="500" font-size="15" fill="#99410c">wait 1 · 读 Q</text>
 <rect x="339.0" y="187" width="181.0" height="40" rx="6" fill="#ffebcf"/>
-<text x="429.5" y="212.1" text-anchor="middle" font-weight="500" font-size="15" fill="#99410c">末尾等 V + 屏障</text>
+<text x="429.5" y="212.1" text-anchor="middle" font-weight="500" font-size="15" fill="#99410c">wait 0 · 屏障</text>
 <rect x="524.0" y="187" width="181.0" height="40" rx="6" fill="#ffebcf"/>
-<text x="614.5" y="212.1" text-anchor="middle" font-weight="500" font-size="15" fill="#99410c">末尾等 K + 屏障</text>
+<text x="614.5" y="212.1" text-anchor="middle" font-weight="500" font-size="15" fill="#99410c">wait 0 · 屏障</text>
 <rect x="709.0" y="187" width="181.0" height="40" rx="6" fill="#fff"/>
-<text x="799.5" y="212.1" text-anchor="middle" font-weight="500" font-size="15" fill="#19324b">末块无需预取</text>
-<text x="460" y="268" text-anchor="middle" font-weight="500" font-size="16" fill="#19324b">横向表示先后次序。屏障保证同一个 CTA 内的其他 warp 已结束上一轮读。</text>
+<text x="799.5" y="212.1" text-anchor="middle" font-weight="500" font-size="15" fill="#19324b">wait 0 · 屏障</text>
+<text x="460" y="268" text-anchor="middle" font-weight="500" font-size="16" fill="#19324b">三个 KV 块，两个槽。每轮先等待并同步，再预取下一组、读当前组。</text>
 </g></svg>

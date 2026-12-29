@@ -1,40 +1,36 @@
-# 从注意力的一行读到一条 GPU 指令
+# 从输出反推 GPU 注意力核
 
-给第 21 个查询头一段 128K 历史。它只需要返回 128 个数，却要和其他查询头一起读上百 MiB 的数据。怎样让它用尽量少的搬运算出正确答案？本系列围绕这一个问题，先学分段计算，再看每层并行在哪里发生，最后尝试用实测推翻自己的解释。
+面试官给出两个形状。一个是 70 行查询看 130 个键，另一个是 4 个请求各生成一个 token，32 个查询头共享 4 个 KV 头，历史长 128K。你会先把哪一维分给 CTA？如果这一步换了，后面的寄存器、同步与归约要跟着怎么换？
 
-![请求 1 的头 21 从逻辑位置走到输出](images/path.svg)
+[顶层设计方法](DESIGN.md)　·　[FlashDecoding 优化推演](DECODE_OPT.md)　·　[交互式寄存器排布](layout.html)　·　[面试白板题](INTERVIEW.md)　·　[构建与验证](BUILD.md)
 
-## 选一条路线
+![从一个具体查询头追到输出](images/path.svg)
 
-- **准备面试，约 45 分钟**　先走第 1、4、5、6 章的概念篇。用第 5 章的 CPU 例子验算线程 179，再看[同形状的计数器](DECODE_FOCUS.md)。
-- **写一版 FlashAttention，约 60 分钟**　按顺序读前 3 章的两篇，试写[第 07 题](../practice/tasks/p07_attention.cu)，再回源码看四个 lane 如何交换分数。
-- **准备改核**　先跑[构建与验证](BUILD.md)，读第 8 章。选择一个形状保存原始结果，再回对应章节读自己的瓶颈。
-- **只想练手**　进入[限时题单](../practice/README.md)，先做行归约和稳定 Softmax。第 08 题把页表、GQA 和在线归一化组合起来。
+## 先试着交出三幅图
 
-## 概念和代码分别读
+1. **工作划分图**。在纸上画 Q 行和 KV 列。圈出一个 CTA 最后写的元素。两个圈如果重叠，写出归并公式或同步方式。
+2. **布局图**。挑一个元素，写出它的物理偏移、拷贝线程、运算线程和落在寄存器的槽号。三次分配可以不同。
+3. **生存期图**。标出每块共享内存的最后一次读和下一次写。给每个长寿命寄存器写一句“为什么必须留到这里”。
 
-每章左边介绍为什么会有这项设计，右边从输入追到写回。代码节选来自本目录内的真实文件，点节选上方链接可以看上下文。所有练习以项目根目录为当前目录。
+时间紧就按 [设计](DESIGN.md) → [解码](DECODE_OPT.md) → [面试](INTERVIEW.md) 读。准备改代码时先跑 `bash scripts/offline.sh`，设置好 `CUTLASS_INC` 后运行 `bash scripts/check_layout.sh`，再按下表找具体实现。
 
-| 章 | 概念解读 | 源码走读 | 读完能当场做出的事 |
-|---|---|---|---|
-| 1 | [一行分段注意力](study/S01_online.md) | [从 CPU 合并到 update](coding/C01_online.md) | 解释两个局部输出为何不能直接平均 |
-| 2 | [64 行查询的前向](study/S02_forward.md) | [跟踪第 64 行](coding/C02_forward.md) | 手算矩形因果掩码、线程坐标和两次 MMA |
-| 3 | [丢掉概率矩阵后的梯度](study/S03_backward.md) | [读懂三个反向核](coding/C03_backward.md) | 解释 dKV 为什么沿另一个方向扫描 |
-| 4 | [一个新 token 访问分页历史](study/S04_decode.md) | [页表、plan 与两次发射](coding/C04_decode.md) | 算出位置 10119 的地址和分段号 |
-| 5 | [D128 半 warp 特化](study/S05_d128.md) | [线程 115、179、163 的交接](coding/C05_d128.md) | 从任意线程推出分数和输出所有权 |
-| 6 | [E4M3 缓存与两次合并](study/S06_fp8.md) | [转换指令与两处写回](coding/C06_fp8.md) | 解释为何 K、V 的比例因子要分开放 |
-| 7 | [将数据复用迁移到其他算子](study/S07_fusion.md) | [两种融合核与一次历史错读](coding/C07_fusion.md) | 分清原位写、通信、跨流等待和槽位有效性 |
-| 8 | [怎样证明优化有效](study/S08_bench.md) | [从启动命令复查原始计时和 NCU](coding/C08_bench.md) | 设计正反例，独立解释提升与退化 |
+## 八章，两种读法
 
-## 第一次遇到这些词
+| 先推导 | 再跟源码 | 合上文档后应能做到 |
+|---|---|---|
+| [01 分段注意力](study/S01_online.md) | [延迟求和与两次归一化](coding/C01_online.md) | 用两段反例证明直接平均为何错 |
+| [02 前向布局](study/S02_forward.md) | [从 DSL 到 CuTe C++](coding/C02_forward.md) | 写出 C→A 的坐标恒等式，手算第 64 行 |
+| [03 梯度的归属](study/S03_backward.md) | [分离与融合反向](coding/C03_backward.md) | 解释 dSᵀ 何时需要共享交换，何时需要原子加 |
+| [04 分页与切分](study/S04_decode.md) | [plan、页表与 launch](coding/C04_decode.md) | 算出位置 10119 的地址、段号和工作区大小 |
+| [05 半 warp 特化](study/S05_d128.md) | [115、179、163 的交接](coding/C05_d128.md) | 分别画出搬运、点积、保管分数、写回的线程分配 |
+| [06 E4M3 与 MMA](study/S06_fp8.md) | [从两个字节到 float4](coding/C06_fp8.md) | 解释 K/V 缩放点，给出两级合并的必要条件 |
+| [07 融合与复用](study/S07_fusion.md) | [RMSNorm、旋转和历史错读](coding/C07_fusion.md) | 解释原位写与槽位复用需要的依赖 |
+| [08 验证与计时](study/S08_bench.md) | [原始样本和 NCU](coding/C08_bench.md) | 指出能支持结论的数据及不能归因的差异 |
 
-- **CTA 或线程块**　可以一起使用一片共享内存、在块内同步的一组线程。一个 kernel 通常启动很多个块。
-- **warp 和 lane**　这里每个 warp 有 32 个线程。lane 是线程在该 warp 内的编号。shuffle 指令能在这些线程之间交换寄存器值。
-- **tile、page、split**　分别表示一次处理的小矩阵、KV 池的分配单位、一个并行任务负责的历史段。可以在示例里同时看到 32 行的 tile、16 行的 page 和 316 个 tile 的 split。
-- **MMA**　矩阵乘加，若干线程持有一组寄存器，共同算出一小块乘积再累加。看懂片段如何分布，比记住模板名有用。
-- **LSE2**　以 2 为底的对数分母。它让两个独立归一化后的局部结果能在同一个尺度下合并。
-- **NCU**　Nsight Compute 的命令行采样工具。适合查看单核资源、流量与依赖等待。调用耗时另用 CUDA Events 测量。
+## 复测该看哪一行
 
-## 反查实测
+先看 [2026-12-29 实卡报告](VALIDATION.md)。把 B=1 的 1K 和 32K 因果前反向放在一起，看融合的收益为何反转。再把解码主形状固定，分别观察换 KV 格式和只改 split 的差别。最后用 NCU 的发射次序检查自己的解释。
 
-[前向与前反向](FLASH_RESULTS.md) 按进程聚合 CuTe C++、旧 DSL 和 PyTorch SDPA。[解码主形状](DECODE_FOCUS.md) 在 B=4 同时保留独立计时和 NCU。[历史矩阵](DECODE_RESULTS.md) 提供跨长度和外部后端对照，旧 NCU 形状为 B=1。三张表均由 [scripts](../scripts/) 中的脚本从 [records](../records/) 生成。
+- **当前训练核**按 [DSL 接口](BUILD.md) 使用。先看 [CuTe 分区](../src/flashattention/tiles.cuh)、[前向](../src/flashattention/forward.cu)、[反向](../src/flashattention/backward.cu)，再用 [接口测试](../tests/flash_api.py) 对照 DSL。[2026-12-27 三路计时](FLASH_RESULTS.md) 归属旧 C++ 源码。
+- **解码核**只改了注释。读 [早期 B=4 主形状复测](DECODE_FOCUS.md) 和 [历史矩阵](DECODE_RESULTS.md) 时，区分 B=1 的诊断与 B=4 的事件计时。数值验证使用对应缓存格式作为参考，尚未评估模型质量。
+- **练习**从 [CUDA 题单](../practice/README.md) 的 05、07、08 题入手。先写正确的标量版，再决定哪一步值得换线程分工。

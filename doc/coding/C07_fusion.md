@@ -11,7 +11,7 @@ python3 -B bench/rms/correctness.py --impl custom
 python3 -B bench/rope/correctness.py --impl custom
 ```
 
-RMS 的每行日志有 `out_err` 和 `res_err`。旋转核还会输出 `pass_untouched`。可以先看本次实卡的 [7 个归一化结果](../../records/fused_ops/check_rms.log) 和 [8 个旋转结果](../../records/fused_ops/check_rope.log)，再解释这些检查为什么要拆开。
+RMS 的每行日志有 `out_err` 和 `res_err`。旋转核还会输出 `pass_untouched`。可以先看历史实卡的 [7 个归一化结果](../../records/fused_ops/check_rms.log) 和 [8 个旋转结果](../../records/fused_ops/check_rope.log)，再解释这些检查为什么要拆开。
 
 ## 2 读 RMS 快路径
 

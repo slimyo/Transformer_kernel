@@ -49,8 +49,8 @@ def reference(xs, go, causal):
 
 def evaluate(xs, g, causal, ref, name="cpp", ops=None, gain=1.):
     if name == "cpp":
-        actual, logs = fc.forward(*xs, causal)
-        out = fc.attention(*xs, causal)
+        actual, logs = fc.flash_fwd_cute(*xs, causal)
+        out = fc.flash_attn_func(*xs, causal)
         assert torch.equal(out, actual)
     else:
         out = ops(*xs, causal)
@@ -72,7 +72,8 @@ def evaluate(xs, g, causal, ref, name="cpp", ops=None, gain=1.):
     return stats
 
 
-def suite():
+def suite(*, fused=False):
+    fc.use_cute_bwd(fused=fused)
     torch.backends.cuda.matmul.allow_tf32 = False
     shapes = [(1,1,1),(1,1,128),(1,64,1),(1,17,5),(1,63,65),(1,64,64),
               (2,64,128),(2,129,130),(2,130,257),(1,200,80),(1,70,300),
@@ -88,10 +89,10 @@ def suite():
     xs,g = inputs(1,65,67,302)
     q,k,v = xs
     bad = (q.float(), q[...,:32], q[:,:0], q.transpose(0,1),
-           torch.empty(q.numel()+1,dtype=q.dtype,device=q.device)[1:].view_as(q))
+           q[0])
     for t in bad:
         try:
-            fc.forward(t,k,v)
+            fc.flash_fwd_cute(t,k,v)
         except ValueError:
             continue
         raise AssertionError("expected input rejection")

@@ -112,3 +112,23 @@ def vector_error(L=65,ps=16,S=4,D=128):
         out=[merge(col) for col in zip(*partial)]
         worst=max(worst,max(abs(a-b) for a,b in zip(ref,out)))
     return worst
+
+
+def fp8_trace(lane=21, dg=0, D=128):
+    """Track (token, d) byte labels through PV, without emulating the numeric MMA."""
+    if D not in (128,256) or not 0 <= lane < 32 or not 0 <= dg < D//32:
+        raise ValueError("invalid head width, lane or column group")
+    g,t = divmod(lane,4)
+    tokens = (2*t,2*t+1,8+2*t,9+2*t)
+    columns = range(32*dg+4*g,32*dg+4*g+4)
+    # Two uint32 words, each from one token. The low nibble chooses the first byte.
+    def permute(rows,selector):
+        src = [(r,d) for r in rows for d in columns]
+        return tuple(src[(selector >> (4*i)) & 7] for i in range(4))
+    pairs = []
+    for rows in (tokens[:2],tokens[2:]):
+        for mask in (0x5140,0x7362):
+            word = permute(rows,mask)
+            pairs.extend((word[:2],word[2:]))
+    output = tuple(32*dg+4*(2*t+e)+j for e in range(2) for j in range(4))
+    return dict(head=g, scores=tokens, v_cols=tuple(columns), b_pairs=pairs, o_cols=output)

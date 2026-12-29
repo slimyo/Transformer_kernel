@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>从 lane 到寄存器 · 注意力布局实验</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f8;color:#16334b;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:970px;margin:auto;padding:30px 18px}
+h1,h2,p{margin:.3em 0}h1{font-size:clamp(24px,4vw,34px);letter-spacing:.02em}h2{font-size:20px}
+section{background:white;margin:18px 0;border:1px solid #cfdfe7;border-radius:14px;padding:18px}
+a{color:#006663}header p,small{color:#40596e}
+.controls{display:flex;align-items:center;gap:10px 18px;flex-wrap:wrap;margin:14px 0}
+input,select,button{font:inherit;accent-color:#006663;vertical-align:middle}
+input[type=range]{width:min(40vw,280px)}
+select,button{border:1px solid #acbeca;border-radius:6px;background:#f7fbff;padding:3px 10px;color:#143950}
+button{cursor:pointer}button:hover,button:focus-visible{background:#d5eeeb}
+output{display:inline-block;min-width:2em;font-weight:700}
+.map{display:grid;gap:4px;grid-template-columns:repeat(8,1fr);margin:12px 0}
+.cell{padding:6px 0;text-align:center;background:#edf2fa;border-radius:5px;font-variant-numeric:tabular-nums;font-size:14px}
+.cell.pick{background:#006a68;color:white;font-weight:700}
+.cell.related{color:#1b428d;background:#dce8ff}
+.cell.partner{background:#ffebcf;color:#7b3903}
+details{margin-top:12px}summary{color:#006663;cursor:pointer}
+.readout{font-family:ui-monospace,monospace;background:#f0f7f7;padding:12px;border-left:4px solid #006a68;overflow-wrap:anywhere}
+@media(max-width:600px){.map{grid-template-columns:repeat(4,1fr)}.cell{font-size:12px}section{padding:12px}}
+</style>
+<main>
+<header><a href="START.md">学习目录</a>　/　<a href="DESIGN.md">顶层设计</a>
+<h1>同一个 lane，三种分工</h1>
+<p>从零编号，单击或拖动选择 lane。下方三段独立演示各自的第一个 tile，位置均为块内下标。</p>
+<div class="controls"><label>lane <input id="lane" type="range" min="0" max="31" value="11"> <output id="value"></output></label>
+<button data-lane="11">FA 例 11</button><button data-lane="19">半 warp 例 19</button><button data-lane="21">FP8 例 21</button></div>
+</header>
+<section>
+<h2>01　FlashAttention · C 的哪一槽变成 A？</h2>
+<p>默认 64×64，取 warp 0。下表按 C 的元素槽号排列，格内显示 (行,列)。绿色格对应选中的坐标，淡蓝格与它共用一个 BF16 对。</p>
+<div class="controls">
+<label>行 h <select id="h"><option>0</option><option selected>1</option></select></label>
+<label>列 e <select id="e"><option>0</option><option>1</option></select></label>
+<label>n8 块 n <input id="n" type="range" min="0" max="7" value="3"> <output id="nv"></output></label>
+</div>
+<div class="map" id="fa"></div><p class="readout" id="ca"></p>
+<details><summary>为什么这里没有跨 lane 交换？</summary>
+<p>n 拆为 2kb+kh。两种片段的行与列坐标都相同，元素偏移 e+2h+4n 也等于 e+2h+4kh+8kb。权重由 FP32 转 BF16 后，每两个相邻元素占一个 32 位字。</p></details>
+</section>
+<section>
+<h2>02　同型 D128 · 从分数保管者找到写者</h2>
+<p>选 KV 头 2、warp 5、组大小 8。格内为 lane → 保管的 token，橙色为同列搭档，淡蓝为同一半 warp 的其他成员。</p>
+<div class="map" id="fd"></div><p class="readout" id="half"></p>
+<details><summary>如果只剩 7 个有效位置，lane 19 可以退出吗？</summary>
+<p>它不再保管有效分数，但仍需为第 1、3、5 个 token 计算列 24..31，并与 lane 3 合并。因此要保留协作，只把无效权重置零。</p></details>
+</section>
+<section>
+<h2>03　E4M3 D128 · 装载 V 与写出 O 的列</h2>
+<p>取 warp 0、组大小 8。每格为四个连续输出列的起点，绿色为选中 lane 的两组，淡蓝为同头的其他列组。</p>
+<div class="controls"><label>32 列组 dg <select id="dg"><option>0</option><option>1</option><option>2</option><option>3</option></select></label></div>
+<div class="map" id="pv"></div><p class="readout" id="fp"></p>
+<details><summary>如何确认映射？</summary><p>固定 g，四个 t 必须刚好覆盖 32 列。供给 B 时选 n=g，得到 C 后列组号为 n=2t+e；同一条 MMA 的多个 lane 共同完成这种重排。</p></details>
+</section>
+<small>这是坐标推演。真实 CuTe 分区由 <a href="../tests/flash_layout.cu">主机实验</a> 检验，解码可对照 <a href="../src/flashdecoding/flash_decoding_cute.cu">CUDA 源码</a>。寄存器槽号表示逻辑顺序。</small>
+</main>
+<script>
+const el = id => document.getElementById(id);
+function cells(id, count, describe) {
+  const root = el(id);
+  root.replaceChildren();
+  for (let i=0; i<count; ++i) {
+    const [text,kind] = describe(i);
+    const span = document.createElement("span");
+    span.className = "cell "+kind;
+    span.textContent = text;
+    root.append(span);
+  }
+}
+function render() {
+  const lane = +el("lane").value, h=+el("h").value, e=+el("e").value, n=+el("n").value;
+  el("value").value = lane;
+  el("nv").value = n;
+  const g=lane>>2, t=lane%4, slot=e+2*h+4*n;
+  cells("fa",32,i=>["("+(g+8*((i>>1)%2))+","+(8*(i>>2)+2*t+i%2)+")",
+    i===slot ? "pick" : i===(slot^1) ? "related" : ""]);
+  el("ca").textContent="C(("+[e,h]+"),0,"+n+") → A(("+[e,h,n%2]+"),0,"+(n>>1)+")　行 "+
+    (g+8*h)+"，列 "+(8*n+2*t+e)+"。元素槽 "+slot+" → 第 "+(slot>>1)+" 个 32 位字的"+(e?"高":"低")+"半。";
+  const tid=160+lane, sub=lane%16, token=2*sub+(lane>>4), d=8*sub;
+  cells("fd",32,i=>[i+" → "+(2*(i%16)+(i>>4)),
+    i===lane?"pick":i===(lane^16)?"partner":(i>>4)===(lane>>4)?"related":""]);
+  el("half").textContent="线程 "+tid+" 搬行 "+(tid>>4)+" 和 "+((tid>>4)+16)+"，负责头 21 的列 "+d+".."+(d+7)+
+    "。保管分数 "+token+"，这一行的对应 K 向量由线程 "+(16*(token%16)+sub)+" 搬入。线程 "+(160+sub)+" 写回这八列。";
+  const base=32*(+el("dg").value);
+  cells("pv",8,i=>[base+4*i,(i>>1)===t?"pick":"related"]);
+  el("fp").textContent="g="+g+"，t="+t+"。保管位置 "+[2*t,2*t+1,8+2*t,9+2*t].join("、")+
+    " 的分数。装 V 列 "+(base+4*g)+".."+(base+4*g+3)+"，写组内头 "+g+" 的局部 O 列 "+(base+8*t)+".."+(base+8*t+7)+"。";
+}
+document.querySelectorAll("select,input").forEach(x=>x.addEventListener("input",render));
+document.querySelectorAll("button").forEach(x=>x.addEventListener("click",()=>{el("lane").value=x.dataset.lane;render()}));
+render();
+</script>
+</html>

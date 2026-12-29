@@ -76,7 +76,7 @@ def make_paged_inputs(
         k_fp32 = torch.randn((total_pages, page_size, h_kv, head_dim), generator=g_cuda, device=device, dtype=torch.float32)
         if qk_scale != 1.0:
             k_fp32.mul_(qk_scale)
-        k_scale = float(max(k_fp32.abs().max().item(), 1e-6) / FP8_E4M3_MAX)
+        k_scale = absmax_scale(k_fp32)
         k_fp32.div_(k_scale).clamp_(-FP8_E4M3_MAX, FP8_E4M3_MAX)
         k_cache = k_fp32.to(torch.float8_e4m3fn)
         del k_fp32
@@ -84,7 +84,7 @@ def make_paged_inputs(
         v_fp32 = torch.randn((total_pages, page_size, h_kv, head_dim), generator=g_cuda, device=device, dtype=torch.float32)
         if v_scale_mag != 1.0:
             v_fp32.mul_(v_scale_mag)
-        v_scale = float(max(v_fp32.abs().max().item(), 1e-6) / FP8_E4M3_MAX)
+        v_scale = absmax_scale(v_fp32)
         v_fp32.div_(v_scale).clamp_(-FP8_E4M3_MAX, FP8_E4M3_MAX)
         v_cache = v_fp32.to(torch.float8_e4m3fn)
         del v_fp32
@@ -92,11 +92,11 @@ def make_paged_inputs(
     else:
         k_cache = (
             torch.randn((total_pages, page_size, h_kv, head_dim), generator=g_cuda, device=device, dtype=torch.float32)
-            * qk_scale
+            .mul_(qk_scale)
         ).to(dtype)
         v_cache = (
             torch.randn((total_pages, page_size, h_kv, head_dim), generator=g_cuda, device=device, dtype=torch.float32)
-            * v_scale_mag
+            .mul_(v_scale_mag)
         ).to(dtype)
         k_scale = 1.0
         v_scale = 1.0
@@ -359,6 +359,12 @@ def check_close(actual: torch.Tensor, ref: torch.Tensor, dtype: torch.dtype) -> 
     tol = 1e-2 if dtype == torch.bfloat16 else 1e-3
     passed = finite and bool(torch.allclose(actual.float(), ref.float(), atol=tol, rtol=tol))
     return dict(passed=passed, finite=finite, max_abs=max_abs, tol=tol)
+
+
+def absmax_scale(x: torch.Tensor) -> float:
+    # A 128K, B=8 FP32 cache can reach 4 GiB. Avoid an equally large abs() temporary.
+    lo, hi = torch.aminmax(x)
+    return float(max(-lo.item(), hi.item(), 1e-6) / FP8_E4M3_MAX)
 
 
 def run_correctness_suite(

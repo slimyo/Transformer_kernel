@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import statistics as st
 import time
@@ -16,7 +17,9 @@ from correctness import (
     CuteBackend,
     FlashInferBackend,
     TritonBackend,
+    check_close,
     make_paged_inputs,
+    paged_gqa_decode_ref,
     run_correctness_suite,
 )
 
@@ -92,8 +95,15 @@ def bench_point(
     l2_buf: torch.Tensor,
     warmup: int = 10,
     iters: int = 30,
+    verify: bool = True,
 ) -> dict[str, Any]:
     backend.plan(inp)
+    # Bind the FP32 checks to this exact page table and format, outside the events.
+    if verify:
+        ref = paged_gqa_decode_ref(inp)
+        pre = check_close(backend.run(inp), ref, inp["q"].dtype)
+        if not pre["passed"]:
+            raise ValueError(("before timing", pre))
     for _ in range(warmup):
         l2_buf.zero_()
         backend.run(inp)
@@ -105,11 +115,15 @@ def bench_point(
         ev_s = torch.cuda.Event(enable_timing=True)
         ev_e = torch.cuda.Event(enable_timing=True)
         ev_s.record()
-        backend.run(inp)
+        actual = backend.run(inp)
         ev_e.record()
         torch.cuda.synchronize()
         times_us.append(ev_s.elapsed_time(ev_e) * 1000.0)
 
+    if verify:
+        post = check_close(actual, ref, inp["q"].dtype)
+        if not post["passed"]:
+            raise ValueError(("after timing", post))
     med_us = st.median(times_us)
     q = st.quantiles(times_us, n=10, method="inclusive")
     cv = st.stdev(times_us) / st.mean(times_us) if st.mean(times_us) > 0 else 0.0
@@ -133,6 +147,9 @@ def bench_point(
         dtype="bf16" if inp["q"].dtype == torch.bfloat16 else "fp16",
         kv_dtype=inp["kv_dtype"],
         eff_bytes=eff_bytes,
+        check=pre if verify else None,
+        post=post if verify else None,
+        us=times_us,
         median_us=round(med_us, 3),
         p10_us=round(q[0], 3),
         p90_us=round(q[-1], 3),
@@ -179,6 +196,10 @@ def main() -> None:
 
     out_data: dict[str, Any] = dict(
         tag=args.tag,
+        source_sha256={name: hashlib.sha256((TASK_DIR.parent / name).read_bytes()).hexdigest()
+                       for name in ("bench/flashdecoding/bench.py", "bench/flashdecoding/correctness.py",
+                                    "src/flashdecoding/flash_decoding_cute.cu", "src/flashdecoding/setup.py")},
+        seed=42,
         suite=args.suite,
         kv_mode=kv_mode,
         timestamp=time.strftime("%Y-%m-%dT%H:%M:%S%z"),
@@ -217,7 +238,8 @@ def main() -> None:
             for B in b_list:
                 for L in l_list:
                     inp = make_paged_inputs([L] * B, hq, hkv, d, ps, dt, kv_dtype=kv_dt, seed=42)
-                    rec = bench_point(backend, inp, l2_buf, warmup=args.warmup, iters=args.iters)
+                    rec = bench_point(backend, inp, l2_buf, warmup=args.warmup, iters=args.iters,
+                                      verify=not speed_ref_only)
                     pts.append(rec)
                     print(
                         f"[{bname}] q={dt_name} kv={rec['kv_dtype']} ({hq},{hkv},{d}) ps={ps} B={B} L={L}: "

@@ -26,10 +26,12 @@ print(pathlib.Path(torch.__file__).resolve().parents[1]/"nvidia"/("cu"+torch.ver
 check_flash() {
   bash scripts/build.sh
   "$PYTHON" -B tests/flash_check.py
+  "$PYTHON" -B tests/flash_api.py
   "$PYTHON" -B tests/check_tiles.py
 }
 check_decode() {
   (torch_toolchain; cd src/flashdecoding; "$PYTHON" -B setup.py build_ext --inplace)
+  "$PYTHON" -B tests/decode_inputs.py
   "$PYTHON" -B tests/decode_check.py
 }
 check_fused() {

@@ -1,0 +1,39 @@
+PASS BQ=32 BK=32 copy, swizzle, transpose, C rows and C -> A
+PASS BQ=64 BK=32 copy, swizzle, transpose, C rows and C -> A
+tid 11: C(0) = (2,6), C layout = ((_2,_2),_1,_8):((_1,_2),_0,_4), A layout = ((_2,_2,_2),_1,_4):((_1,_2,_4),_0,_8)
+PASS BQ=64 BK=64 copy, swizzle, transpose, C rows and C -> A
+PASS BQ=128 BK=64 copy, swizzle, transpose, C rows and C -> A
+PASS BQ=128 BK=128 copy, swizzle, transpose, C rows and C -> A
+PASS 32 shapes/masks, 5 rejections, side stream and FP32 autograd
+PASS DSL API, 22 tile/mask combinations, view copies, runner reuse, 16 need/route cases
+PASS shared-memory reuse and tails
+[FP8 V_SCALE SPLIT1 vs SPLIT8] D=128: PASS (max_abs=0.015625, v_scale=0.05170)
+[FP8 V_SCALE SPLIT1 vs SPLIT8] D=256: PASS (max_abs=0.031250, v_scale=0.05621)
+PASS 36 decode checks, graph, compile and split scale
+[PASS] W1 (1, 2048) bfloat16: out_err=0.00e+00, res_err=0.00e+00
+[PASS] W2 (4, 2048) bfloat16: out_err=0.00e+00, res_err=0.00e+00
+[PASS] W3 (32, 2048) bfloat16: out_err=0.00e+00, res_err=0.00e+00
+[PASS] W4 (512, 2048) bfloat16: out_err=1.95e-03, res_err=0.00e+00
+[PASS] W5 (4096, 2048) bfloat16: out_err=1.56e-02, res_err=0.00e+00
+[PASS] W6 (17, 2048) bfloat16: out_err=0.00e+00, res_err=0.00e+00
+[PASS] W7 (128, 2048) float16: out_err=9.77e-04, res_err=0.00e+00
+[PASS] W1 N=1 2D H=(8,1) bfloat16: q_err=0.00e+00, k_err=0.00e+00, pass_untouched=True
+[PASS] W2 N=4 2D H=(8,1) bfloat16: q_err=0.00e+00, k_err=0.00e+00, pass_untouched=True
+[PASS] W3 N=32 2D H=(8,1) bfloat16: q_err=0.00e+00, k_err=0.00e+00, pass_untouched=True
+[PASS] W4 N=512 2D H=(8,1) bfloat16: q_err=1.95e-03, k_err=9.54e-07, pass_untouched=True
+[PASS] W5 N=4096 2D H=(8,1) bfloat16: q_err=7.81e-03, k_err=7.81e-03, pass_untouched=True
+[PASS] W6 N=4 1D H=(8,1) bfloat16: q_err=3.81e-06, k_err=0.00e+00, pass_untouched=True
+[PASS] W7 N=4096 1D H=(16,2) bfloat16: q_err=7.81e-03, k_err=3.91e-03, pass_untouched=True
+[PASS] W8 N=17 2D H=(8,1) float16: q_err=0.00e+00, k_err=0.00e+00, pass_untouched=True
+PASS DSL API, 22 tile/mask combinations, view copies, runner reuse, 16 need/route cases
+PASS DSL {'causal': True, 'fused': False, 'grad_max_abs': [0.0, 0.0, 0.0]}
+PASS DSL {'causal': True, 'fused': True, 'grad_max_abs': [0.0, 0.0, 0.0]}
+PASS DSL {'causal': False, 'fused': False, 'grad_max_abs': [0.0, 0.0, 0.0]}
+PASS DSL {'causal': False, 'fused': True, 'grad_max_abs': [0.0, 0.0, 0.0]}
+[FP8 V_SCALE SPLIT1 vs SPLIT8] D=128: PASS (max_abs=0.015625, v_scale=0.05170)
+[FP8 V_SCALE SPLIT1 vs SPLIT8] D=256: PASS (max_abs=0.031250, v_scale=0.05621)
+PASS 36 decode checks, graph, compile and split scale
+test_flash_attn 30/30 通过
+test_flash_attn_autograd 11 组通过，0 组失败，0 组跳过
+test_flash_attn_bwd 9 组通过，0 组失败
+test_flash_attn_bwd_fused 12 组通过，0 组失败

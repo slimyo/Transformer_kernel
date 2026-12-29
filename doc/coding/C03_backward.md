@@ -4,16 +4,17 @@
 
 ## 1 用不可见列检查梯度
 
-本篇要跟踪三个核如何共享前向保存的状态。先把上篇的 70×130 变成可求导输入。在[编译完成](../BUILD.md)的环境中运行。
+本篇要跟踪不同反向路径如何共享前向保存的状态。先把上篇的 70×130 变成可求导输入。在[编译完成](../BUILD.md)的环境中运行。
 
 ```bash
 python3 -B - <<'PY'
 import torch
-from src.flashattention.flash_cute import attention
+from src.flashattention.flash_cute import flash_attn_func, use_cute_bwd
+use_cute_bwd()
 torch.manual_seed(17)
 q,k,v = [torch.randn(1,n,64,device='cuda',dtype=torch.bfloat16,
                      requires_grad=True) for n in (70,130,130)]
-attention(q,k,v,True).float().sum().backward()
+flash_attn_func(q,k,v,causal=True).float().sum().backward()
 for t in (k,v):
     print(t.grad[0,69].abs().max().item(), t.grad[0,70:].count_nonzero().item())
     assert not t.grad[0,70:].count_nonzero().item()
@@ -22,92 +23,169 @@ PY
 
 行 69 仍能被查询 69 看见，后面的 60 行都不可见。测试能抓住用错因果方向、尾块漏写等错误。对照实验可改用非因果并去掉最后一个断言。
 
-## 2 从 PyTorch 进入三个 CUDA 核
+## 2 在前向确定反向路径
 
-[src/flashattention/flash_cute.py · 54–60](../../src/flashattention/flash_cute.py#L54-L60)
+[src/flashattention/flash_cute.py · 166–180](../../src/flashattention/flash_cute.py#L166-L180)
 
 ```python
-class _Attention(torch.autograd.Function):
+class FlashAttnFunction(torch.autograd.Function):
     @staticmethod
-    def forward(ctx, q, k, v, causal):
-        out, lse = forward(q,k,v,causal)
-        ctx.save_for_backward(q,k,v,out,lse)
-        ctx.causal = causal
-        return out
+    def forward(ctx, Q, K, V, is_causal=False):
+        O, L2 = flash_fwd_cute(Q,K,V,is_causal)
+        ctx.save_for_backward(Q,K,V,O,L2)
+        ctx.is_causal = is_causal
+        ctx.bwd = _BWD_IMPL
+        return O
+
+    @staticmethod
+    @once_differentiable
+    def backward(ctx, dO):
+        need = ctx.needs_input_grad[:3]
+        grads = ctx.bwd(*ctx.saved_tensors, dO.contiguous(), ctx.is_causal, need=need)
+        return (*grads, None)
 ```
 
-`forward` 的 Python 原始接口会返回 O 与 LSE2。在 `attention` 里只有 O 对调用者可见，余下数据留在 ctx。反向入口先令 dO 连续且满足 16 字节对齐，分配三份梯度与一份行标量，交给 [fa_backward](../../src/flashattention/backward.cu#L78-L93)。它按同一条流依次启动 row_delta、dQ、dKV，前一核的写入可以供后一核读取。这里只支持一阶导。
+`use_cute_bwd()` 选择分离版，`use_cute_bwd(fused=True)` 选择融合版。与 [DSL 包装器](../../src/flashattention/dsl/flash_attn_autograd.py) 一样，未切换时用分块 torch 反向。此处还将当前反向函数保存到 ctx，因此同一张图在 backward 前切换配置也不会误换路径。`need` 取自前三个输入是否需要梯度。
 
-[src/flashattention/backward.cu · 5–13](../../src/flashattention/backward.cu#L5-L13)
+[src/flashattention/backward.cu · 10–23](../../src/flashattention/backward.cu#L10-L23)
 
 ```cpp
-__global__ void row_delta(BF const* o, BF const* go, float* delta, int nq) {
+__global__ void row_delta(BF const* O, BF const* dO, float* delta, int nq) {
     int i = blockIdx.x * 4 + threadIdx.x / 32;
     if (i >= nq) return;
-    size_t r = size_t(blockIdx.y)*nq + i;
-    size_t t = r*D + threadIdx.x % 32;
-    float a = float(o[t])*float(go[t]) + float(o[t+32])*float(go[t+32]);
-    #pragma unroll
-    for (int d=16; d; d/=2) a += __shfl_xor_sync(0xffffffff, a, d);
-    if (threadIdx.x % 32 == 0) delta[r] = a;
+    size_t row = size_t(blockIdx.y) * nq + i;
+    int lane = threadIdx.x % 32;
+    auto row_view = [&](BF const* x) {
+        auto g = make_tensor(make_gmem_ptr(x + row*D), Layout<Shape<_32,_2>>{});
+        return g(lane,_);
+    };
+    auto a = row_view(O), b = row_view(dO);
+    float sum = float(a(0))*float(b(0)) + float(a(1))*float(b(1));
+    CUTE_UNROLL
+    for (int d = 16; d; d /= 2) sum += __shfl_xor_sync(0xffffffff, sum, d);
+    if (lane == 0) delta[row] = sum;
 ```
 
-以第 64 行为例，寻找 block 16 的 warp 0。每个 lane 在相隔 32 的两列上做乘加，蝶形交换 5 次后，lane 0 写入这一行的 δ。若用 `sum()` 作损失，dO 全为 1，手工检查只要求 O 的行和。
+第 64 行由 block 16 的 warp 0 处理。`Layout<Shape<_32,_2>>` 为列主序，固定 lane 后正好得到相差 32 的两个输入。先在本线程求两项点积，再把 32 份部分和归约。对 `sum()` 损失，dO 全为 1，δ 等于此行 O 的和。
 
-## 3 模板参数切换了什么
+## 3 展开一次 KV 模板
 
-[src/flashattention/backward.cu · 27–37](../../src/flashattention/backward.cu#L27-L37)
+[src/flashattention/backward.cu · 82–88](../../src/flashattention/backward.cu#L82-L88)
 
 ```cpp
-int base = blockIdx.x * 64;
+int block = blockIdx.x;
+int base = block * M;
 int own = KV ? nk : nq;
-stage(a, (KV ? k : q) + size_t(base)*D, own-base);
-stage(b, (KV ? v : go) + size_t(base)*D, own-base);
-cute::cp_async_fence();
-cute::cp_async_wait<0>();
+int other = KV ? nq : nk;
+int begin = causal && KV ? block : 0;
+int end = causal && !KV ? min(nk,base+M) : other;
+int stop = (end+N-1) / N;
+```
+
+dQ 的行是 query，causal 时只需扫到 `min(nk,base+64)`。dKV 的行是 key，最早能看到该 key 的 query 与它同块。最后一个 key 块 base=128，begin=2，stop=2，循环零次。[收尾](../../src/flashattention/backward.cu#L131-L140)仍要把两行梯度写零，不能让 `empty_like` 的旧值漏出来。
+
+[src/flashattention/backward.cu · 32–45](../../src/flashattention/backward.cu#L32-L45)
+
+```cpp
+auto coord = coordinates(threadIdx.x);
+CUTE_UNROLL
+for (int x = 0; x < size(p); ++x) {
+    int r = base + get<0>(coord(x));
+    int c = scan + get<1>(coord(x));
+    int i = KV ? c : r;
+    int j = KV ? r : c;
+    if (i < nq && j < nk && (!causal || j <= i)) {
+        p(x) = exp2f(p(x)*scale2 - L2[i]);
+        ds(x) = p(x) * (ds(x) - delta[i]);
+    } else {
+        p(x) = ds(x) = 0.0f;
+    }
+}
+```
+
+在 dKV 分支，Sᵀ=KQᵀ 的列才是 query。L2、δ 都按 i 取，因果条件始终是 j≤i。无效行在读取统计量前被排除。dS 暂不含 1/8，dQ 和 dK 统一在累加后缩放，dV 不乘这个比例。
+
+## 4 用生存期验证两对槽
+
+[src/flashattention/backward.cu · 92–101](../../src/flashattention/backward.cu#L92-L101)
+
+```cpp
+__shared__ __align__(128) BF sm[Fused ? 6 : 4][M*D];
+auto left = shared_tile(sm[0]), right = shared_tile(sm[1]);
+stage(global_tile(KV ? K : Q,b,own,block), left, own-base);
+stage(global_tile(KV ? V : dO,b,own,block), right, own-base);
+cp_async_fence();
+cp_async_wait<0>();
 __syncthreads();
-Left x = load_left(a), y = load_left(b);
-Frag grad{}, grad_v{};
-int start = Causal && KV ? base : 0;
-int end = KV ? nq : (Causal ? min(nk, base+64) : nk);
+auto rX = load_left(left);
+auto rY = load_left(right);
+__syncthreads();                             // 所有 warp 读完，V 槽才可另用
 ```
 
-把 `KV` 展开两次即可读懂。`false` 时固定 Q、dO，扫 K、V。`true` 时固定 K、V，扫 Q、dO。因果 dKV 的最后一块从 128 开始，`start=128,end=70`，循环零次。寄存器由 `Frag grad{}` 零初始化，[尾声](../../src/flashattention/backward.cu#L72-L74) 仍把两个有效位置的零写回。
-
-[src/flashattention/backward.cu · 58–66](../../src/flashattention/backward.cu#L58-L66)
+[src/flashattention/backward.cu · 104–115](../../src/flashattention/backward.cu#L104-L115)
 
 ```cpp
-int row = base + row_in_tile(l/2);
-int col = t + col_in_tile(n) + l%2;
-int i = KV ? col : row;
-int j = KV ? row : col;
-bool valid = i < nq && j < nk && (!Causal || j <= i);
-int ix = min(i, nq-1);
-float w = valid ? exp2f(p.n[n].x[l]*scale2 - lse2[ix]) : 0.0f;
-p.n[n].x[l] = w;
-ds.n[n].x[l] = w * (ds.n[n].x[l] - delta[ix]) * scale;
+auto slot = [&](int t) { return (Fused ? 2 : 0) + 2 * ((t-begin) & 1); };
+auto fetch = [&](int t) {
+    stage(global_tile(KV ? Q : K,b,other,t), shared_tile(sm[slot(t)]), other-t*N);
+    stage(global_tile(KV ? dO : V,b,other,t), shared_tile(sm[slot(t)+1]), other-t*N);
+    cp_async_fence();
+};
+auto grad = accumulator(), grad_v = accumulator();
+if (begin < stop) fetch(begin);
+for (int t = begin; t < stop; ++t) {
+    cp_async_wait<0>();
+    __syncthreads();                         // 当前对可见，上一轮读者已离开另一对和 dSᵀ
+    if (t+1 < stop) fetch(t+1);
 ```
 
-重点在第 60 行。dKV 用 $KQ^T$ 形成转置后的分数，当前列才是查询 i。δ 与 LSE 始终按 i 取数。`ix` 对尾块做地址保护，`valid` 决定数学上是否贡献权重。转置只改变排布，因果条件仍是 j≤i。
+左操作数进寄存器后，分离版在槽对 (0,1) 和 (2,3) 之间交替。融合版保留 K 与 V 两槽，后四槽轮流预取 Q、dO。每轮等待当前组，屏障确认另一对槽的读者也已离开，随后才发下一组。
 
-## 4 检查双缓冲交接
-
-[src/flashattention/backward.cu · 43–50](../../src/flashattention/backward.cu#L43-L50)
+[src/flashattention/backward.cu · 119–128](../../src/flashattention/backward.cu#L119-L128)
 
 ```cpp
-__syncthreads(); // All warps have copied their permanent left operands.
-if (start < end) fetch(start, 0);
-int slot = 0;
-for (int t = start; t < end; t += 64, slot ^= 2) {
-    cute::cp_async_wait<0>();
-    __syncthreads(); // Current tiles are ready. Prior readers vacated the other pair.
-    if (t + 64 < end) fetch(t + 64, slot ^ 2);
-    auto cur_a = tile(sm[slot]), cur_b = tile(sm[slot+1]);
+// (1) S 与 dP 共用分区。KV 分支直接算 KQᵀ、VdOᵀ，不物化转置矩阵。
+auto p = accumulator(), ds = accumulator();
+mma_step(p, rX, sX, LdB{});
+mma_step(ds, rY, sY, LdB{});
+reconstruct<KV>(p,ds,L2+b*nq,delta+b*nq,base,t*N,nq,nk,causal);
+
+// (2) C → A 只需线程内换视图。与前向 PV 一样，右操作数按转置视图加载。
+if constexpr (KV) mma_step(grad_v, as_left(p), transpose_view(sY), LdBT{});
+mma_step(grad, as_left(ds), transpose_view(sX), LdBT{});
+if constexpr (Fused) accumulate_dq(ds,right,left,dQacc,b,nq,t);
 ```
 
-第一个屏障防止提前覆盖固定输入。`slot ^= 2` 将索引在 0 和 2 之间切换，每一组占两块。等当前组可读、确认上一轮读者已离开另一组，才能向另一组发异步拷贝。若是最后一轮，`t+64<end` 为假。可以在[单缓冲补丁](../../records/flashattention/single-buffer.patch) 中对照第二种安排。
+`KV=true` 时，rX=K、rY=V、sX=Q、sY=dO。两份 C 片段重建出 Pᵀ 与 dSᵀ，再通过同一个 `as_left` 计算 dV、dK。到这里每个 CTA 都能独立写自己的输出块。
 
-## 5 跟独立答案做交叉检查
+## 5 融合版还要做哪两种通信？
+
+[src/flashattention/backward.cu · 54–68](../../src/flashattention/backward.cu#L54-L68)
+
+```cpp
+auto thr = Mma<M>{}.get_slice(threadIdx.x);
+auto dst = thr.partition_C(scratch);
+copy(ds, dst);
+__syncthreads();                              // 所有 dSᵀ 写完，才可沿另一轴读
+auto rDS = load_left(transpose_view(scratch), LdAT{});
+auto part = accumulator();
+mma_step(part, rDS, transpose_view(sK), LdBT{});
+auto g = thr.partition_C(global_tile(dQacc,b,nq,qb));
+auto coord = coordinates(threadIdx.x);
+CUTE_UNROLL
+for (int x = 0; x < size(part); ++x) {
+    // 不同 key CTA 可同时贡献给同一 query。调用方先清零 FP32 工作区，
+    // 再于所有原子加结束后统一缩放并转 BF16；相加顺序没有逐位确定性。
+    if (qb*M + get<0>(coord(x)) < nq) atomicAdd(&g(x), part(x));
+}
+```
+
+1. **CTA 内转置**。所有 warp 已把 V 收进 rY，原来的 V 槽可以改作 scratch。先写 dSᵀ，经过屏障再以 dS 方向载入。下一轮循环开头的屏障保护这次读取。
+2. **CTA 间累加**。不同 key 块都对同一个 query 块有贡献。调用方先将 FP32 dQacc 清零，所有原子加结束后才 [缩放转型](../../src/flashattention/flash_cute.py#L119-L130)。如果只请求 dK 或 dV，不分配这份 dQacc。
+
+试把 `use_cute_bwd()` 改成融合版，检查前述不可见行仍为零。两种路径的吞吐取决于重算、写冲突、临时空间等共同因素。
+
+## 6 跟独立答案做交叉检查
 
 [tests/flash_check.py · 42–47](../../tests/flash_check.py#L42-L47)
 
@@ -125,6 +203,7 @@ return out,lse,dq,dk,dv
 ```bash
 python3 -B tests/flash_check.py
 python3 -B tests/check_tiles.py
+python3 -B tests/flash_api.py --dsl   # 已安装 CuTe DSL 时
 ```
 
 **自测**　把参考实现的 `dk +=` 改为普通赋值，哪类输入才能暴露问题？只有跨越 512 行查询边界才能覆盖已有结果，套件中的 `2049×2047` 正适合检查。若把 `scale` 错乘到 dV 分支，前向仍能全对，所以要独立检查三份梯度。

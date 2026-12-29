@@ -23,7 +23,7 @@ MATRIX = [(1,1024,False),(1,1024,True),(4,2048,True),(1,4096,False),
 def backends(with_dsl):
     def torch_op(q,k,v,c):
         return sdpa(q[:,None],k[:,None],v[:,None],is_causal=c)[:,0]
-    ops = {"cpp":fc.attention, "sdpa":torch_op}
+    ops = {"cpp":fc.flash_attn_func, "sdpa":torch_op}
     if with_dsl:
         sys.path.insert(0,str(ROOT/"src/flashattention/dsl"))
         import flash_attn_autograd as legacy
@@ -68,7 +68,7 @@ def profile():
     evaluate(xs,g,True,ref)
     torch.cuda.synchronize()
     torch.cuda.cudart().cudaProfilerStart()
-    actual = step(fc.attention,xs,g,True,True)
+    actual = step(fc.flash_attn_func,xs,g,True,True)
     torch.cuda.synchronize()
     torch.cuda.cudart().cudaProfilerStop()
     for a,b in zip(actual,ref[2:]):
@@ -84,9 +84,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out",type=Path)
     ap.add_argument("--dsl",action="store_true",help="also run the legacy DSL and its fused backward")
+    ap.add_argument("--fused",action="store_true",help="use fused C++ backward for checks and timing")
     ap.add_argument("--profile",action="store_true")
     args = ap.parse_args()
     torch.backends.cuda.matmul.allow_tf32 = False
+    fc.set_fwd_config()
+    fc.use_cute_bwd(fused=args.fused)
     if args.profile:
         return profile()
     if not args.out or args.out.exists():
@@ -96,14 +99,14 @@ def main():
     files = [Path(__file__),ROOT/"tests/flash_check.py",ROOT/"CMakeLists.txt"]
     impl = ROOT/"src/flashattention"
     files += [impl/p for p in ("forward.cu","backward.cu","tiles.cuh","flash_cute.py")]
-    if args.dsl:
-        files += sorted((impl/"dsl").glob("flash_attn*.py"))
+    files += sorted((impl/"dsl").glob("flash_attn*.py")) if args.dsl else [impl/"dsl/flash_attn_autograd.py"]
     doc = dict(utc=datetime.now(timezone.utc).isoformat(), cc=[gpu.major,gpu.minor],
                device=gpu.name, torch=torch.__version__, cuda_runtime=torch.version.cuda,
                gpu_selection=os.getenv("CUDA_VISIBLE_DEVICES"), python=sys.version,
                nvcc=subprocess.check_output(["nvcc","--version"],text=True),
                library_sha=digest(fc.LIB), sources={str(p.relative_to(ROOT)):digest(p) for p in files},
-               warmup=10, repeats=30, suite=suite(), points=[])
+               warmup=10, repeats=30, cpp_bwd="fused" if args.fused else "split",
+               suite=suite(fused=args.fused), points=[])
     for index,(b,n,causal) in enumerate(MATRIX):
         xs,g = inputs(b,n,n,4200+index)
         ref = reference(xs,g,causal)

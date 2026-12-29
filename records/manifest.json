@@ -255,5 +255,178 @@
     "path": "records/fused_ops/check_rope.log",
     "sha256": "cb60e364972e9c0daf2b776dea6f4629f812ae7318668312690c5d1d8278caea",
     "change": "本次实测"
+  },
+  {
+    "path": "records/validation_20261229/bf16_fp16_full.json",
+    "sha256": "affcbb66b6e0fab4bcdd784bab242d721446ef47f024c339f962880723369b18",
+    "change": "原件",
+    "source_sha256": "affcbb66b6e0fab4bcdd784bab242d721446ef47f024c339f962880723369b18"
+  },
+  {
+    "path": "records/validation_20261229/checks.log",
+    "sha256": "06f173c91fe90e59fef405096cac27144b27d94382a97f271604a4439c7e6be6",
+    "change": "摘录布局、算子、接口与 DSL 测试输出"
+  },
+  {
+    "path": "records/validation_20261229/cmake_check.json",
+    "sha256": "6395294605b09b7e38b10ec370084c885b46d1e26beda288ac4a11cd7aaa0bf9",
+    "change": "原件",
+    "source_sha256": "6395294605b09b7e38b10ec370084c885b46d1e26beda288ac4a11cd7aaa0bf9"
+  },
+  {
+    "path": "records/validation_20261229/contexts.log",
+    "sha256": "fe9d57e2f9eac945b1c740c33c3e78112a1c140337244682119a4c5284b35fd8",
+    "change": "原件",
+    "source_sha256": "fe9d57e2f9eac945b1c740c33c3e78112a1c140337244682119a4c5284b35fd8"
+  },
+  {
+    "path": "records/validation_20261229/decode_check.json",
+    "sha256": "d88d109f730fda2fb600502b3e88bbcc80f4764d451af0458a3cba8a3410e3e7",
+    "change": "原件",
+    "source_sha256": "d88d109f730fda2fb600502b3e88bbcc80f4764d451af0458a3cba8a3410e3e7"
+  },
+  {
+    "path": "records/validation_20261229/fa_fused_1.json",
+    "sha256": "28c4f16e534dd231d1ea516bf584362aae3cd53c75d11d7836fe01cbccba66ee",
+    "change": "原件",
+    "source_sha256": "28c4f16e534dd231d1ea516bf584362aae3cd53c75d11d7836fe01cbccba66ee"
+  },
+  {
+    "path": "records/validation_20261229/fa_fused_2.json",
+    "sha256": "b273c58a0fa08befc3a55c40a39db81f805fc6b01cde7c00a60b636836890821",
+    "change": "原件",
+    "source_sha256": "b273c58a0fa08befc3a55c40a39db81f805fc6b01cde7c00a60b636836890821"
+  },
+  {
+    "path": "records/validation_20261229/fa_fused_3.json",
+    "sha256": "60a4ec865ec3b4d8734d345001e7aa2bd4435803db5da3c97f7c12bf2debb5ee",
+    "change": "原件",
+    "source_sha256": "60a4ec865ec3b4d8734d345001e7aa2bd4435803db5da3c97f7c12bf2debb5ee"
+  },
+  {
+    "path": "records/validation_20261229/fa_split_1.json",
+    "sha256": "35d0e7c9fa46da708320a81e632b8734bb95f9fd5253ce690136e5208e43b691",
+    "change": "原件",
+    "source_sha256": "35d0e7c9fa46da708320a81e632b8734bb95f9fd5253ce690136e5208e43b691"
+  },
+  {
+    "path": "records/validation_20261229/fa_split_2.json",
+    "sha256": "690c4f122ccfba7fe10450fd048d25cedf4e55cdd893be9eeefd5947264525b9",
+    "change": "原件",
+    "source_sha256": "690c4f122ccfba7fe10450fd048d25cedf4e55cdd893be9eeefd5947264525b9"
+  },
+  {
+    "path": "records/validation_20261229/fa_split_3.json",
+    "sha256": "865cb0075a7619889392226e90a8e30bcadb4719a13499ae75a0b0d2969000ef",
+    "change": "原件",
+    "source_sha256": "865cb0075a7619889392226e90a8e30bcadb4719a13499ae75a0b0d2969000ef"
+  },
+  {
+    "path": "records/validation_20261229/focus.json",
+    "sha256": "20e388c836f05c7d8b1a9375145d7ec9be0e22099628b529e338db280fa36a1b",
+    "change": "原件",
+    "source_sha256": "20e388c836f05c7d8b1a9375145d7ec9be0e22099628b529e338db280fa36a1b"
+  },
+  {
+    "path": "records/validation_20261229/fp8_e00.json",
+    "sha256": "6bbee4ce344080ffba407edb6ef03285250ce8455099aac546ed053e185b6f29",
+    "change": "原件",
+    "source_sha256": "6bbee4ce344080ffba407edb6ef03285250ce8455099aac546ed053e185b6f29"
+  },
+  {
+    "path": "records/validation_20261229/fp8_full.json",
+    "sha256": "309b6949aecd5df305d8be7af74d07cf148b676bf4868cd2a7d907f065e99a5c",
+    "change": "原件",
+    "source_sha256": "309b6949aecd5df305d8be7af74d07cf148b676bf4868cd2a7d907f065e99a5c"
+  },
+  {
+    "path": "records/validation_20261229/graph32.json",
+    "sha256": "c09421bc4063e240c8810e7c1163eb11d3c521bedaf649dbd64fa9d40a62747c",
+    "change": "原件",
+    "source_sha256": "c09421bc4063e240c8810e7c1163eb11d3c521bedaf649dbd64fa9d40a62747c"
+  },
+  {
+    "path": "records/validation_20261229/inputs.log",
+    "sha256": "9ea1a3b24aed55e760b5460094b6747335b03808ff57373878bdaa148e2edf4b",
+    "change": "原件",
+    "source_sha256": "9ea1a3b24aed55e760b5460094b6747335b03808ff57373878bdaa148e2edf4b"
+  },
+  {
+    "path": "records/validation_20261229/load.csv",
+    "sha256": "e122e160f56a229acfd0a026ba1c4a138aee748018fd21803b6eb98216b68103",
+    "change": "原件",
+    "source_sha256": "e122e160f56a229acfd0a026ba1c4a138aee748018fd21803b6eb98216b68103"
+  },
+  {
+    "path": "records/validation_20261229/memcheck.log",
+    "sha256": "499e31b432954b4718bfb4717ce6795d57f3ded2ac637728c0630b0a64e6a75e",
+    "change": "原件",
+    "source_sha256": "499e31b432954b4718bfb4717ce6795d57f3ded2ac637728c0630b0a64e6a75e"
+  },
+  {
+    "path": "records/validation_20261229/ncu_decode.csv",
+    "sha256": "9d0d516abcf323d09ae5ca7d2400f241d5b9158903e9d7a3699af1446ccf64f7",
+    "change": "移除绝对路径，测量数据未改",
+    "source_sha256": "7fc8ad941d176ea874a25bb0bd0912016cc0f2d7b496d70cb34c16f605b3fa54"
+  },
+  {
+    "path": "records/validation_20261229/ncu_decode.csv.log",
+    "sha256": "99fb120f65ddd9d3a2e02912cd646c370095d84b2dd3d5d0d0ee9f45afac5264",
+    "change": "原件",
+    "source_sha256": "99fb120f65ddd9d3a2e02912cd646c370095d84b2dd3d5d0d0ee9f45afac5264"
+  },
+  {
+    "path": "records/validation_20261229/ncu_flash.csv",
+    "sha256": "b7f27bc10b792bea926e8b294f77093b8da20a82198453d9f78a4a06d5aee31e",
+    "change": "移除绝对路径，测量数据未改",
+    "source_sha256": "a69436f6b5f44205336ff57b2746a1a62c49416d3488b117f4d69c17a4dfca3b"
+  },
+  {
+    "path": "records/validation_20261229/ncu_flash.csv.log",
+    "sha256": "8b45d7fd25162b8f74efd1342db13d76d9b3ee4197dccac98bb44ff5f0d22722",
+    "change": "原件",
+    "source_sha256": "8b45d7fd25162b8f74efd1342db13d76d9b3ee4197dccac98bb44ff5f0d22722"
+  },
+  {
+    "path": "records/validation_20261229/ncu_fused.csv",
+    "sha256": "6d6cdd45c9a513780e506ce78b0ec5ee7b5eeee3e979962fb66130220a6d49b0",
+    "change": "移除绝对路径，测量数据未改",
+    "source_sha256": "2fe2274b7e99408a958d9b6fb85526f5aa826612c0df172c63e7353e46a4e630"
+  },
+  {
+    "path": "records/validation_20261229/ncu_fused.csv.log",
+    "sha256": "8b45d7fd25162b8f74efd1342db13d76d9b3ee4197dccac98bb44ff5f0d22722",
+    "change": "原件",
+    "source_sha256": "8b45d7fd25162b8f74efd1342db13d76d9b3ee4197dccac98bb44ff5f0d22722"
+  },
+  {
+    "path": "records/validation_20261229/racecheck.log",
+    "sha256": "f943e00f2e35e61a553c6af9ead60392b1203a154a270672b622e98d894bcf4a",
+    "change": "原件",
+    "source_sha256": "f943e00f2e35e61a553c6af9ead60392b1203a154a270672b622e98d894bcf4a"
+  },
+  {
+    "path": "records/validation_20261229/rms.json",
+    "sha256": "b26417f80f32a62828bf28c8e8c7be90af81e51bcc83cb1099131c7301fcd105",
+    "change": "原件",
+    "source_sha256": "b26417f80f32a62828bf28c8e8c7be90af81e51bcc83cb1099131c7301fcd105"
+  },
+  {
+    "path": "records/validation_20261229/rope.json",
+    "sha256": "45314fc18a99c4d706fb21ece4ebaefc2e000cd9aa87507a4773fea7412f10b7",
+    "change": "原件",
+    "source_sha256": "45314fc18a99c4d706fb21ece4ebaefc2e000cd9aa87507a4773fea7412f10b7"
+  },
+  {
+    "path": "records/validation_20261229/synccheck.log",
+    "sha256": "e476e95df29e8529946b87238db8579f77c3d8fce973313d16243c46f4032231",
+    "change": "原件",
+    "source_sha256": "e476e95df29e8529946b87238db8579f77c3d8fce973313d16243c46f4032231"
+  },
+  {
+    "path": "records/validation_20261229/v1_d128_regression.json",
+    "sha256": "8765e104f322b3b21f283e064437a4d93842a64f7d4c0f768b1bd00ee7bfbca2",
+    "change": "原件",
+    "source_sha256": "8765e104f322b3b21f283e064437a4d93842a64f7d4c0f768b1bd00ee7bfbca2"
   }
 ]

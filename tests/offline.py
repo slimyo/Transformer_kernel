@@ -31,10 +31,10 @@ def check_lab():
         assert metrics[0]==('128' if i==4 else '140')
     assert m.profile(3)[5:7]==['0','0'] and m.profile(0)[4]=='82393'
     for k,v in [('rms',88.064),('rope',18.432)]:assert m.side()[k]['custom']==v
-    def blob(path):
-        data=path.read_bytes()
+    from scripts.decode_report import recorded_kernel
+    def blob(data):
         return hashlib.sha1(f'blob {len(data)}\0'.encode()+data).hexdigest()
-    assert blob(root/'src/flashdecoding/flash_decoding_cute.cu')=='7fa79a624c76566de2e00137f4a889f1c90d13e1'
+    assert blob(recorded_kernel())=='7fa79a624c76566de2e00137f4a889f1c90d13e1'
     rejects(lambda:lab.address(16,[0],16))
     rejects(lambda:lab.address(0,[2],16))
     rejects(lambda:lab.merge([lab.part([])]))
@@ -52,6 +52,27 @@ def check_lab():
                 assert lab.vector_error(L,ps,5,d)<1e-12
     assert lab.trace()['token']==10119
     print('PASS  evidence rows, counterexamples, ring controls, 16 dense vs paged vector cases')
+
+def check_fp8_layout():
+    # Track the bytes supplied to B and the output elements returned in C.
+    for D in (128,256):
+        v,o = [],[]
+        for lane in range(32):
+            for dg in range(D//32):
+                x = lab.fp8_trace(lane,dg,D)
+                for pair in x['b_pairs']:
+                    (r,d),(s,e) = pair
+                    assert s == r+1 and d == e
+                    v.extend(pair)
+                o.extend((x['head'],d) for d in x['o_cols'])
+        assert sorted(v) == [(r,d) for r in range(16) for d in range(D)]
+        assert sorted(o) == [(g,d) for g in range(8) for d in range(D)]
+    example = lab.fp8_trace()
+    assert example['scores'] == (2,3,10,11)
+    assert example['b_pairs'][0] == ((2,20),(3,20))
+    assert example['o_cols'] == tuple(range(8,16))
+    print('PASS  FP8 byte labels, PV operand and accumulator coverage for D128 and D256')
+
 
 def static_review():
     for tree in ('src','bench','tests','scripts'):
@@ -89,7 +110,7 @@ def static_review():
     print('PASS  source paths, Python syntax, registration, 360 split-plan comparisons')
 
 def check_records():
-    from scripts import flash_report as fa, decode_report as fd
+    from scripts import flash_report as fa, decode_report as fd, validation_report as current
     items = m.manifest()
     files = {p for p in (root/'records').rglob('*') if p.is_file()}
     assert files == {root/x['path'] for x in items} | {root/'records/manifest.json'}
@@ -97,11 +118,18 @@ def check_records():
         txt=(root/f'records/fused_ops/check_{kind}.log').read_text()
         assert txt.count("[PASS]")==n and "[FAIL]" not in txt
     for tool in ("memcheck","racecheck","synccheck"):
-        txt=(root/f'records/flashattention/{tool}_fixed.log').read_text()
         ok = '0 hazards displayed (0 errors, 0 warnings)' if tool=='racecheck' else 'ERROR SUMMARY: 0 errors'
-        assert ok in txt and "PASS" in txt
-    for name, fn in [('FLASH_RESULTS',fa.report),('DECODE_FOCUS',fd.report),('DECODE_RESULTS',m.result)]:
+        for log in (root/f'records/flashattention/{tool}_fixed.log',current.EVIDENCE/f'{tool}.log'):
+            txt=log.read_text()
+            assert ok in txt and "PASS" in txt
+    for name, fn in [('VALIDATION',current.report),('FLASH_RESULTS',fa.report),('DECODE_FOCUS',fd.report),('DECODE_RESULTS',m.result)]:
         assert (root/f'doc/{name}.md').read_text() == fn(), name
+    row = current.read("fp8_full")["backends"]["cute_v2"]["points"][-1]
+    row["post"]["passed"] = False
+    rejects(lambda:current.check_events(row, rounded=True))
+    row["post"]["passed"] = True
+    row["us"].pop()
+    rejects(lambda:current.check_events(row, rounded=True))
     run = fa.load()[-1]
     run['points'][0]['fwd']['cpp']['us'].pop()
     rejects(lambda:fa.verify(run))
@@ -109,7 +137,7 @@ def check_records():
     assert [r['kv_dtype'] for r in decode]==['same','fp8_e4m3']
     assert all(r['passed'] and len(r['cases'])==18 and r['cuda_graph_passed']
                and r['torch_compile_passed'] for r in decode)
-    print(f"PASS  {len(items)} artifacts, three generated reports, final source hashes and recorded checks")
+    print(f"PASS  {len(items)} artifacts, four generated reports, historical hashes, unchanged decode instructions and recorded checks")
 
 
 def check_docs():
@@ -146,6 +174,7 @@ if __name__=='__main__':
     if not __debug__:
         raise SystemExit('Use python without -O')
     check_lab()
+    check_fp8_layout()
     static_review()
     check_records()
     check_docs()

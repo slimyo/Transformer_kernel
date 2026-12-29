@@ -1,4 +1,6 @@
-# FlashAttention 实测记录
+# FlashAttention 历史实测 · 2026-12-27
+
+以下 C++ 数据属于[改写前的源码](../tests/fixtures/20261227/src/flashattention/)。当前版已改用 CuTe 分区、分组流水和新的反向接口，见[分离与融合两路复测](VALIDATION.md)。
 
 RTX 5070 Ti · GPU 1 · BF16 · D=64 · NVCC 12.8 · PyTorch 2.14.1+cu130。B 是折叠后的批与头数量。Nq=Nk=N。下表单位为微秒，越小越好。
 
@@ -47,8 +49,8 @@ B=1，N=4096，因果。每份 CSV 只选择通过同形状正确性检查后的
 
 ## 正确性与原件
 
-每进程 32 个专项用例、5 种非法输入、非默认流及 FP32 autograd 交叉检查。三个最终进程的专项用例最大绝对误差为 O 0.00820541，LSE2 7.62939e-06。反向按张量最大绝对差除以参考最大绝对值加 0.001，最差 0.00759207。每个定时点另行校验全部输出及三份梯度。
+每进程 32 个专项用例、5 种非法输入、非默认流及 FP32 autograd 交叉检查。三个双缓冲进程的专项用例最大绝对误差为 O 0.00820541，LSE2 7.62939e-06。反向按张量最大绝对差除以参考最大绝对值加 0.001，最差 0.00759207。每个定时点另行校验全部输出及三份梯度。
 
-单缓冲 [pass0](../records/flashattention/pass0.json) · [pass1](../records/flashattention/pass1.json) · [还原差异](../records/flashattention/single-buffer.patch)。在临时副本根目录用 `patch -p0 < records/flashattention/single-buffer.patch` 还原，另建构建目录。
+单缓冲 [pass0](../records/flashattention/pass0.json) · [pass1](../records/flashattention/pass1.json) · [还原差异](../records/flashattention/single-buffer.patch)。先按[构建说明](BUILD.md)恢复历史源码，再在临时副本应用补丁。
 
-最终版 [pass2](../records/flashattention/pass2.json) · [pass3](../records/flashattention/pass3.json) · [pass4](../records/flashattention/pass4.json) · [运行与解读](coding/C08_bench.md)
+历史双缓冲版 [pass2](../records/flashattention/pass2.json) · [pass3](../records/flashattention/pass3.json) · [pass4](../records/flashattention/pass4.json) · [运行与解读](coding/C08_bench.md)

@@ -15,10 +15,33 @@ def require(ok, where):
         raise ValueError(where)
 
 
+def recorded_kernel():
+    """Check the actual measured bytes and allow only line-comment edits in this kernel."""
+    name = 'src/flashdecoding/flash_decoding_cute.cu'
+    original = (ROOT/'tests/fixtures/20261227'/name).read_bytes()
+    def body(src):
+        # This translation unit has no block comments, URLs or continued comments.
+        result = []
+        for line in src.splitlines():
+            code, sep, note = line.partition(b'//')
+            require(not (sep and note.rstrip().endswith(b'\\')), 'continued line comment')
+            if code.strip():
+                result.append(code.rstrip())
+        return result
+    require(body(original) == body((ROOT/name).read_bytes()), 'decode code changed')
+    return original
+
+
 def report():
     doc = json.loads((FD/'focus.json').read_bytes())
     for path,digest in doc['source_sha256'].items():
-        require(hashlib.sha256((ROOT/path).read_bytes()).hexdigest()==digest,path)
+        if path == 'src/flashdecoding/flash_decoding_cute.cu':
+            data = recorded_kernel()
+        elif path == 'bench/flashdecoding/correctness.py':
+            data = (ROOT/'tests/fixtures/20261227'/path).read_bytes()
+        else:
+            data = (ROOT/path).read_bytes()
+        require(hashlib.sha256(data).hexdigest()==digest,path)
     expected = dict(B=4,Hq=32,Hkv=4,L=131072,D=128,page_size=16,seed=42,
                     q='bf16',warmup=10,repeats=30,flush_bytes=256*1024**2)
     require(expected.items()<=doc.items(), 'wrong benchmark')

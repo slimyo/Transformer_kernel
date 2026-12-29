@@ -41,41 +41,66 @@ def merge(parts):
 
 `vector_error` 进一步做两条独立路径。一条保留逻辑顺序，用自然指数算完整向量。另一条先打乱物理页，按地址查表，分成 5 段，在每个输出维度调用上面的两个函数。65 个位置按 32 行成块，只有前 3 段有内容。这样一次输入同时覆盖页尾、块尾和空段。详见 [vector_error](../../scripts/lab.py#L82)。
 
-## 3 找到 CUDA 里同样的三份状态
+## 3 哪些量每轮必须统一，哪些可以等等？
 
-[src/flashattention/forward.cu · 4–8](../../src/flashattention/forward.cu#L4-L8)
+[src/flashattention/forward.cu · 79–82](../../src/flashattention/forward.cu#L79-L82)
 
 ```cpp
-struct State {
-    float m[2] = {-INFINITY, -INFINITY};
-    float l[2] = {};
-    Frag out{};
-};
+auto coord = coordinates<BQ,BK>(threadIdx.x);
+auto acc_o = accumulator<BQ,D>();
+auto numerator = rows_view(acc_o);
+float m[2] = {-INFINITY,-INFINITY}, l[2] = {};
 ```
 
-`m` 和 `l` 各有两项，是因为一个线程同时持有两行的部分输出。看第 28 行之前，先沿着 [update](../../src/flashattention/forward.cu#L12-L27) 找到可见列的上界、乘 `scale2` 的地方、两次 shuffle。完成这些步骤后，同一行的四个协作线程得到相同的 m。
+`acc_o` 是每线程的 32 个 FP32 分子，`numerator` 指向同一组寄存器，按两行各 16 个值读取。每行的 m 要在四个协作 lane 中相同，否则各自生成的权重尺度不同，下一次 PV 会混合不同尺度的贡献。
 
-[src/flashattention/forward.cu · 28–42](../../src/flashattention/forward.cu#L28-L42)
+[src/flashattention/forward.cu · 27–33](../../src/flashattention/forward.cu#L27-L33)
 
 ```cpp
-float alpha = exp2f(s.m[r] - m);
-float sum = 0;
-#pragma unroll
-for (int n = 0; n < 8; ++n) {
-    float* x = &p.n[n].x[2*r];
-    x[0] = exp2f(x[0] - m);
-    x[1] = exp2f(x[1] - m);
-    sum += x[0] + x[1];
-    s.out.n[n].x[2*r]   *= alpha;
-    s.out.n[n].x[2*r+1] *= alpha;
+CUTE_UNROLL
+for (int c = 0; c < size<1>(score); ++c)
+    peaks[c % Chains] = fmaxf(peaks[c % Chains], score(h,c));
+float peak = peaks[0];
+if constexpr (ILP) peak = fmaxf(fmaxf(peak,peaks[1]), fmaxf(peaks[2],peaks[3]));
+peak = fmaxf(peak, __shfl_xor_sync(0xffffffff, peak, 2));
+peak = fmaxf(peak, __shfl_xor_sync(0xffffffff, peak, 1));
+```
+
+[掩码](../../src/flashattention/forward.cu#L119-L129) 已把不可见列改成负无穷。比例为正，先对未缩放分数取最大值再缩放是等价的。每个线程负责一部分列，伙伴来自 xor 2 与 xor 1。
+
+[src/flashattention/forward.cu · 37–48](../../src/flashattention/forward.cu#L37-L48)
+
+```cpp
+float next = fmaxf(m[h], peak * scale2);
+float alpha = exp2f(m[h] - next);
+float sums[Chains] = {};
+CUTE_UNROLL
+for (int c = 0; c < size<1>(score); ++c) {
+    float p = exp2f(score(h,c) * scale2 - next);
+    score(h,c) = p;                         // 原位改作未归一化的 P
+    sums[c % Chains] += p;
 }
-sum += __shfl_xor_sync(0xffffffff, sum, 2);
-sum += __shfl_xor_sync(0xffffffff, sum, 1);
-s.l[r] = s.l[r] * alpha + sum;
-s.m[r] = m;
+float sum = sums[0];
+if constexpr (ILP) sum = (sum+sums[1]) + (sums[2]+sums[3]);
+l[h] = alpha * l[h] + sum;                  // 共享 alpha，线性求和可推迟到收尾
 ```
 
-这里 p 所在的寄存器原来装分数，循环后改装当前块的权重。`sum` 先加线程自己持有的列，再通过两次交换覆盖四个线程。旧分子的每个分量各有一个持有者，修正 alpha 时就不用再互相交换。新分子在 [第 78 行的第二次矩阵乘](../../src/flashattention/forward.cu#L77-L78) 才加进去。若只读 update，会误以为这里只算了分母。
+`score` 的寄存器从 logits 改装本轮权重。这里的 `l[h]` 只包括本线程拥有的列。四个 lane 共用 alpha，所以先各自做 `alpha·l_lane+sum_lane`，再把四份结果相加，等价于每轮归约后更新完整的 l。新分子在 [PV](../../src/flashattention/forward.cu#L131-L136) 中累加，旧分子在这之前也要乘 alpha。
+
+[src/flashattention/forward.cu · 142–149](../../src/flashattention/forward.cu#L142-L149)
+
+```cpp
+for (int h = 0; h < 2; ++h) {
+    float sum = quad_sum(l[h]);
+    float inv = 1.0f / sum;
+    CUTE_UNROLL
+    for (int c = 0; c < size<1>(numerator); ++c) numerator(h,c) *= inv;
+    int i = q0 + get<0>(coord(make_coord(0,h),0,0));
+    if (threadIdx.x % 4 == 0 && i < nq) L2[b*nq+i] = m[h] + log2f(sum);
+}
+```
+
+到收尾才对分母做两次 shuffle。此时每个 lane 都能归一化自己的输出列，每四人只需一人写 L2。试把第一块第一个 lane 的局部权重和设为 1、其他三人设为 0，再加入最大值高 3 的第二块。每人都要按 1/8 修正旧值，只有最后跨四人求和才能得到 9/8。
 
 ## 4 对照独立答案
 

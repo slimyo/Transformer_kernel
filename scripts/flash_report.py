@@ -52,7 +52,10 @@ def load():
         verify(run)
         require(run["sources"].keys()==runs[2]["sources"].keys(),"source list")
         for name,sha in run["sources"].items():
-            path = ROOT/name
+            # The original benchmark hashes predate the layout rewrite. Unchanged
+            # dependencies (CMake, DSL) are still checked against the working tree.
+            archived = ROOT/"tests/fixtures/20261227"/name
+            path = archived if archived.is_file() else ROOT/name
             if i<2 and name.endswith("backward.cu"):
                 require(sha != runs[2]["sources"][name],"missing ablation")
                 continue
@@ -83,7 +86,9 @@ def report():
         return statistics.median(runs[j]["points"][i][phase][op]["median_us"] for j in arms)
     final = (2,3,4)
     lines = [
-        "# FlashAttention 实测记录",
+        "# FlashAttention 历史实测 · 2026-12-27",
+        "",
+        "以下 C++ 数据属于[改写前的源码](../tests/fixtures/20261227/src/flashattention/)。当前版已改用 CuTe 分区、分组流水和新的反向接口，见[分离与融合两路复测](VALIDATION.md)。",
         "",
         "RTX 5070 Ti · GPU 1 · BF16 · D=64 · NVCC 12.8 · PyTorch "+runs[2]["torch"]+"。B 是折叠后的批与头数量。Nq=Nk=N。下表单位为微秒，越小越好。",
         "",
@@ -105,9 +110,9 @@ def report():
             lines.append(f"| [{label}](../records/flashattention/ncu{n}.csv) | `{name}` | "+" | ".join(map(str,values))+" |")
     results=[row for k in final for row in runs[k]["suite"]["cases"]]
     lines += ["","## 正确性与原件","",
-              "每进程 32 个专项用例、5 种非法输入、非默认流及 FP32 autograd 交叉检查。三个最终进程的专项用例最大绝对误差为 O %.6g，LSE2 %.6g。反向按张量最大绝对差除以参考最大绝对值加 0.001，最差 %.6g。每个定时点另行校验全部输出及三份梯度。"%(max(x["o_abs"] for x in results),max(x["lse2_abs"] for x in results),max(max(x["grad_rel"]) for x in results)),
-              "", "单缓冲 " + " · ".join(f"[pass{i}](../records/flashattention/pass{i}.json)" for i in range(2))+" · [还原差异](../records/flashattention/single-buffer.patch)。在临时副本根目录用 `patch -p0 < records/flashattention/single-buffer.patch` 还原，另建构建目录。",
-              "", "最终版 " + " · ".join(f"[pass{i}](../records/flashattention/pass{i}.json)" for i in final)+" · [运行与解读](coding/C08_bench.md)"]
+              "每进程 32 个专项用例、5 种非法输入、非默认流及 FP32 autograd 交叉检查。三个双缓冲进程的专项用例最大绝对误差为 O %.6g，LSE2 %.6g。反向按张量最大绝对差除以参考最大绝对值加 0.001，最差 %.6g。每个定时点另行校验全部输出及三份梯度。"%(max(x["o_abs"] for x in results),max(x["lse2_abs"] for x in results),max(max(x["grad_rel"]) for x in results)),
+              "", "单缓冲 " + " · ".join(f"[pass{i}](../records/flashattention/pass{i}.json)" for i in range(2))+" · [还原差异](../records/flashattention/single-buffer.patch)。先按[构建说明](BUILD.md)恢复历史源码，再在临时副本应用补丁。",
+              "", "历史双缓冲版 " + " · ".join(f"[pass{i}](../records/flashattention/pass{i}.json)" for i in final)+" · [运行与解读](coding/C08_bench.md)"]
     return "\n".join(lines)+"\n"
 
 
