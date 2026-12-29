@@ -131,22 +131,14 @@ FD_INLINE void finish(Params const& p,int b,int head,int first,int task,float* s
         float den=quad_sum(l[a]);
         float inv=den>0?1.f/den:0.f;
         if (!t) z[warp*8+g]=den>0?m[a]+log2f(den):-INFINITY;
-        if constexpr (Byte) {
-            // 交错的 4 次 n8 恰好组成 4 个连续列，float4 事务中相邻两行错开四个 bank。
+        // (1) 同一 (j,e) 指令在 32 条 lane 上同发。八行各占四个互不重复的 bank。
+        // 在寄存器里保持原始 MMA 顺序。只对共享内存目的坐标做代数变换。
+        CUTE_UNROLL
+        for (int j=0;j<D/8;++j) {
             CUTE_UNROLL
-            for (int i=0;i<D/32;++i) {
-                CUTE_UNROLL
-                for (int e=0;e<2;++e) {
-                    int d=i*32+4*(2*t+e);
-                    auto get=[&](int j){ return o[4*i+j].x[a][e]*inv; };
-                    *reinterpret_cast<float4*>(&mine(g,d))=make_float4(get(0),get(1),get(2),get(3));
-                }
-            }
-        } else {
-            CUTE_UNROLL
-            for (int j=0;j<D/8;++j) {
-                *reinterpret_cast<float2*>(&mine(g,8*j+2*t))=
-                    make_float2(o[j].x[a][0]*inv,o[j].x[a][1]*inv);
+            for (int e=0;e<2;++e) {
+                int d=Byte ? 32*(j/4)+8*t+4*e+j%4 : 8*j+2*t+e;
+                mine(g,d)=o[j].x[a][e]*inv;
             }
         }
         __syncthreads();                         // 发布各 warp 的 O 和 L2，不能提前读取未完成的行

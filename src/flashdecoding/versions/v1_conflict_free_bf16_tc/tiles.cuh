@@ -20,10 +20,13 @@ CUTE_HOST_DEVICE constexpr auto tile_layout() {
 }
 template<int D,bool Byte>
 CUTE_HOST_DEVICE constexpr auto output_layout() {
-    // 头 × D 的 FP32 临时矩阵。每个 128 B 子事务要恰好覆盖 32 个 bank。
-    // 连续 float2 用 4 行，bit[3,5) ^= row[0,2)。交错 float4 用 2 行，bit[2] ^= row[0]。
-    constexpr int L=D==128?7:8, M=Byte?2:3;
-    return composition(Swizzle<Byte?1:2,M,L-M>{},Layout<Shape<_8,Int<D>>,Stride<Int<D>,_1>>{});
+    // 目标是每一条标量 store 本身就覆盖 32 个 bank，读取时固定头、连续列也不冲突。
+    // g=lane/4，t=lane%4。Byte 的 t 占列号 bit 3,4，故低三位全部与 g 异或。
+    constexpr int L=D==128?7:8;
+    auto base=Layout<Shape<_8,Int<D>>,Stride<Int<D>,_1>>{};
+    if constexpr (Byte) return composition(Swizzle<3,0,L>{},base);
+    // 同型的 t 占 bit 1,2。把 g 的最低位放入 bit 0，其余两位放入 bit 3,4。
+    else return composition(Swizzle<1,0,L>{},_0{},composition(Swizzle<2,3,L-2>{},base));
 }
 template<bool BF> using Math=std::conditional_t<BF,SM80_16x8x16_F32BF16BF16F32_TN,SM80_16x8x16_F32F16F16F32_TN>;
 

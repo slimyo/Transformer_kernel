@@ -48,19 +48,22 @@ void banks() {
         }
         for (auto n:groups) assert(n==1);
     }
-    // (4) 对应 finish 中每条 float2 / float4 store，按 128 B 子事务计数。
-    constexpr int width=Byte?4:2;
+    // (4) finish 的每条 FP32 写，共 8 个头，每头 4 条 lane。按实际 MMA 列序遍历。
     std::array<int,8*D> hits{};
-    for (int col=0;col<D;col+=(Byte?32:8)) for (int e=0;e<(Byte?2:1);++e)
-    for (int lane=0;lane<32;lane+=32/width) {
+    for (int j=0;j<D/8;++j) for (int e=0;e<2;++e) {
         std::array<int,32> count{};
-        for (int i=lane;i<lane+32/width;++i) {
-            int c=col+(Byte?4*(2*(i%4)+e):2*(i%4)), base=out(i/4,c);
-            for (int j=0;j<width;++j) {
-                assert(out(i/4,c+j)==base+j);
-                ++count[(base+j)%32]; ++hits[base+j];
-            }
+        for (int lane=0;lane<32;++lane) {
+            int g=lane/4,t=lane%4;
+            int c=Byte ? 32*(j/4)+8*t+4*e+j%4 : 8*j+2*t+e;
+            int addr=out(g,c);
+            assert(addr>=g*D && addr<(g+1)*D);
+            ++count[addr%32]; ++hits[addr];
         }
+        for (auto n:count) assert(n==1);
+    }
+    for (int r=0;r<8;++r) for (int c=0;c<D;c+=32) {
+        std::array<int,32> count{};
+        for (int lane=0;lane<32;++lane) ++count[out(r,c+lane)%32];
         for (auto n:count) assert(n==1);
     }
     for (auto n:hits) assert(n==1);
