@@ -63,6 +63,14 @@ class Paged(CuteBackend):
         if self.force is None and self.tag in ("v1","v2") and d==128 and q.numel()//(b*hk*d)<=8:
             # 一个 warp 一段，沿历史轴扩大四倍任务数，维持原来分给每个 warp 的 token 数。
             s = min(4*s, (n+15)//16)
+        if self.force is None and self.tag=="v2" and q.ndim==3:
+            # E47 的六档扫描在 12 CTA/SM 附近出现尾波。长历史上的单 warp CTA 取 16 CTA/SM。
+            # 70 是当前目标卡的 SM 数。按 16 个 tile 设下限，避免短段过多、合并时间挤占主核。
+            if d==128 and q.size(-2)//hk<=8 and n>=32768:
+                s=max(1,min(1024,16*70//(b*hk),n//256))
+            # E37 的 16/2、B4 下 P1 与 P16 对照。四 warp 组成一个 CTA，两波预算即可。
+            if d==256 and fp8 and n>8192:
+                s=max(1,min(140//(b*hk),(n+63)//64))
         if self.tag=="e01" and fp8:
             raise ValueError("E01 takes BF16 / FP16 pages")
         work = torch.empty(q.numel()*s,device=q.device,dtype=torch.float32)
