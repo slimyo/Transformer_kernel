@@ -4,7 +4,7 @@
 
 [从 E01 和六个小核开始](doc/NAIVE.md)　·　[顶层设计](doc/DESIGN.md)　·　[解码优化](doc/DECODE_OPT.md)　·　[寄存器交互实验](doc/layout.html)　·　[面试白板题](doc/INTERVIEW.md)
 
-[v0 → v2 设计推导](src/flashattention/EVOLUTION.md)　·　[三版训练与 GQA 实测](doc/M2.md)　·　[统一构建与 v0 结果](doc/M1.md)　·　[E06 历史实测](doc/VALIDATION.md)　·　[开始学习](doc/START.md)　·　[构建与运行](doc/BUILD.md)　·　[笔试工作区](practice/README.md)
+[解码与前处理强基线实测](doc/M3.md)　·　[v0 → v2 设计推导](src/flashattention/EVOLUTION.md)　·　[三版训练与 GQA 实测](doc/M2.md)　·　[统一构建与 v0 结果](doc/M1.md)　·　[E06 历史实测](doc/VALIDATION.md)　·　[开始学习](doc/START.md)　·　[构建与运行](doc/BUILD.md)　·　[笔试工作区](practice/README.md)
 
 ## 先动手
 

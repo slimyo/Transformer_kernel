@@ -117,7 +117,11 @@ def resources():
         require(names and keys==set(product(names,("80","89","90","120"))),group)
         regs = [values[s,"120"] for s in names]
         counts.append([group,len(names),len(keys),f"{min(regs)}–{max(regs)}"])
-    require(sum(row[2] for row in counts)==len(values),"unknown symbol")
+    require([row[1] for row in counts]==[26,12,8,22] and len(values)==272,"build coverage")
+    arches = re.findall(r"\.sm_(\d+)\.cubin", (RAW/"architectures.log").read_text())
+    require(len(arches)==60 and all(arches.count(sm)==15 for sm in ("80","89","90","120")),"fatbin")
+    before,after = (RAW/"e44-sass.log").read_text().splitlines()
+    require(before.split()[0]==after.split()[0] and len(before.split()[0])==64,"SASS changed")
     return counts
 
 
@@ -138,6 +142,9 @@ def counters(path):
 
 
 def validate():
+    for path,token in [("layout_final.log","PASS E01, K/V, sWarpO"),("owners.log","PASS 6144 coordinates"),
+                       ("meta.log","1122 masks"),("diag.log","PASS naive 1024 8")]:
+        require(token in (RAW/path).read_text(),path)
     for name,sha in read(RAW/"sources.json").items():
         require(digest(ROOT/name)==sha,("source drift",name))
     for tool in ("memcheck","racecheck","synccheck"):
@@ -224,6 +231,52 @@ def micro(fd):
     return table(["池","版本","发射","块数","寄存器","共享 B","bank","local","等待 %","DRAM B"],values)
 
 
+def traffic():
+    # 同一形状比较每个实现的完整窗口。strong 包含另一次真正写页的发射。
+    lines = []
+    traffic = []
+    for suffix in ("bf","fp"):
+        pool = "BF16" if suffix=="bf" else "FP8"
+        base = next(counters(FD/f"v0_{suffix}.csv"))["bank"]
+        for tag in ("v1","v2"):
+            old,old_merge = counters(RAW/f"e37n_{tag}_{suffix}.csv")
+            new,new_merge = counters(FD/f"{tag}_{suffix}.csv")
+            decrease = f"{100*(1-new['bank'][0]/base[0]):.2f}%" if suffix=="bf" else "—"
+            pair = lambda a: " / ".join(map(str,a))
+            lines.append([pool,tag,pair(base),pair(old["bank"]),pair(new["bank"]),decrease,
+                          old_merge["bank"][0],new_merge["bank"][0]])
+        one,two = [sum(r["dram"] for r in counters(OP/f"{tag}_{suffix}.csv")) for tag in ("v1","strong")]
+        traffic.append([pool,one,two,two-one,f"{100*(1-one/two):.2f}%"])
+    return (table(["池","版本","v0 读 / 写","E37 读 / 写","本轮读 / 写","较 v0 减少读","E37 合并读","本轮合并读"],lines),
+            table(["池","v1 字节","strong 两核字节","减少字节","降幅"],traffic))
+
+
+def pilot(fd):
+    # 开发时的短跑只解释选择依据，禁止用它们填补后面的完整矩阵。
+    sample = []
+    for trial in ("e33d","e36p"):
+        path = RAW/(trial+("_d.jsonl" if fd else "_p.jsonl"))
+        cfg,*items = map(json.loads,path.read_text().splitlines())
+        require(cfg["kind"]==("decode" if fd else "prep") and cfg["gpu"]==GPU and
+                cfg["layers"]==32 and cfg["flush_mib"]==256,"pilot")
+        for item in items:
+            k = item["shape"]
+            if fd:
+                if k[1]!=16 or k[4]!=16 or len(k[0])!=4:
+                    continue
+                target,ref = "v2","tc"
+            else:
+                if k[0]!=1:
+                    continue
+                target,ref = "v1","strong"
+            r = item["results"]
+            for tag in (target,ref):
+                events(r[tag],fd,cfg["rounds"])
+            sample.append([trial,label(k),cfg["rounds"],cell(r,target),cell(r,ref)])
+    require(len(sample)==4,"missing pilot")
+    return table(["试验","形状","轮数",target,ref],sample)
+
+
 def render():
     resources = validate()
     fd,op = matrix(FD,True),matrix(OP,False)
@@ -238,10 +291,20 @@ def render():
             brief += display(focus,["v0","v1","v2","tc","triton","xqa"])
         else:
             brief += display({k:r for k,r in data.items() if k[0] in (1,16,4096) and k[1]==8},PREP_NAMES)
+        brief += ["以下为开发中的短跑，轮数不同。只用于定位改动的动机，未计入最终门禁。",""]
+        brief += pilot(name=="flashdecoding")
+        banks,dram = traffic()
+        if name=="flashdecoding":
+            brief += ["H 的 Stage 1 共享冲突及 Stage 2 读冲突如下。E37 与本轮同时改变了分段和输出布局。",""]+banks
+        else:
+            brief += ["T4096、16/2 的窗口内 NCU DRAM 读写总量如下，strong 为两次发射之和。",""]+dram
         summary.append((name,"\n".join(brief)))
     doc = ["# M3 分页解码与前处理实测","","[学习起点](NAIVE.md) · [复测](BUILD.md) · "
            "[解码演进](../src/flashdecoding/EVOLUTION.md) · [前处理演进](../src/fused_ops/EVOLUTION.md)","",
-           "## 读表","","每格为冷缓存 / 32 次图内重复的单次耗时，单位 μs，越低越好。单次图前写入 256 MiB，"
+           "## 读表","","RTX 5070 Ti，CUDA 13.0，PyTorch 2.14.1+cu130，FlashInfer 0.7.4。"
+           "实际执行 sm_120，另三种架构只验证编译。[设备窗口](../records/m3/contexts.log)和"
+           "[负载采样](../records/m3/load.csv)包含中止的尝试，矩阵只取通过独立检查的完整批次。","",
+           "每格为冷缓存 / 32 次图内重复的单次耗时，单位 μs，越低越好。单次图前写入 256 MiB，"
            "清缓存不计时。32 次图内重复使用相同输入、页表和地址，预热一次后测重放，用时除以 32。"
            "每个形状各后端轮换起跑，按 CUDA Event 样本取中位数。捕获前和两次图重放后都核对 FP32 参考。"
            "分配、页表准备、plan 与 JIT 不计入。这里只测算子，不能推算整模型吞吐。","",
@@ -252,7 +315,12 @@ def render():
            "XQA 和 FI 列给出同一范围内的边界。",""]
     long = {k:r for k,r in fd.items() if k[-1]==1 and len(set(k[0]))==1 and
             ((k[3]==128 and k[0]==(131072,)*4) or (k[3]==256 and k[0][0]>=32768))}
+    require(len(long)==50,"focus set")
     doc += ratios(long,"v2",["tc","triton","xqa","fi"],1.)
+    for title,subset in (("H",{k:r for k,r in long.items() if k[3]==128}),
+                         ("D256 BF16",{k:r for k,r in long.items() if k[3]==256 and not k[5]}),
+                         ("D256 FP8",{k:r for k,r in long.items() if k[3]==256 and k[5]})):
+        doc += ["### "+title,""]+ratios(subset,"v2",["tc","triton","xqa"],1.)
     doc += ["MTP 按 M 单列。逐步循环不含堆叠开销，列出超过 1× 的点数及最弱点。",""]
     for m in (2,4):
         doc += [f"### M={m}",""]+ratios({k:r for k,r in fd.items() if k[-1]==m},"v2",["v2loop","xqa","prefill"],1.)
@@ -265,10 +333,26 @@ def render():
             "bank 为读 / 写冲突次数，local 为读 / 写扇区，等待为 long scoreboard 百分比。"
             "NCU 逐核重放与 Event 计时分开，DRAM 字节不能等同于连续运行时的总线流量。",""]
     doc += micro(True)+micro(False)
+    banks,dram = traffic()
+    doc += ["### 共享冲突与显存流量","","读取降幅按 H 的 BF16 主核相对本轮 v0 计算。"
+            "D128 窄组直接写分段输出，消除了共享 O。D256 路径仍会合并多个 warp，不能外推。",""]
+    doc += banks+dram
+    doc += ["strong 的两次发射分别重放。减少的字节数描述这次 NCU 采样，不能据此宣称重复实验的统计显著性。","",
+            "## 正确性与回归","","解码 v1 和 v2 各核对 36 个保留用例和 134 个完整矩阵点。"
+            "新增 192 条检查包括教学版、GQA 1–16、变长与因果草稿，另有 34 个拒绝用例。"
+            "前处理核对 128 个保留用例、52 个扩展用例和 8 个对齐特化用例，另有 15 个拒绝用例。"
+            "数值对拍与强基线矩阵分别判定。超限的外部后端与 v0 在下面单列。","",
+            "[全局回归](../records/m3/check.log)和 [Meta 检查](../records/m3/meta.log)通过。"
+            "Compute Sanitizer 在 quick 子集运行 memcheck、racecheck 和 synccheck。"
+            "三次均无错误，racecheck 无 hazard。",""]
     doc += ["## 原生 FP8 精度对照","","两种 k32 都动态量化 Q。native1 用 FP16 PV，native2 还把概率乘 448 后转 E4M3。"
             "严格使用原 FP32 参考和逐元素容差，最大绝对误差只做定位。",""]
     tests = read(FD/"ablation.json")["ablation"]
-    require(len(tests)==24,"missing ablation")
+    require(len(tests)==24 and {(r["d"],r["dt"],r["high_mag_qk"],r["tag"]) for r in tests}==
+            set(product((128,256),("torch.bfloat16","torch.float16"),(False,True),("v2","native1","native2"))),
+            "missing ablation")
+    require(all(t["finite"] and t["tol"]==(.01 if t["dt"]=="torch.bfloat16" else .001) and
+                (t["tag"]!="v2" or t["passed"]) for t in tests),"precision experiment")
     doc += table(["D","查询","高幅值","路线","最大绝对误差","通过"],
                  [[t["d"],t["dt"].split(".")[-1],int(t["high_mag_qk"]),t["tag"],f"{t['max_abs']:.7g}",
                    "是" if t["passed"] else "否"] for t in tests])
