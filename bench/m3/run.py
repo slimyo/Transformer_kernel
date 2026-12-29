@@ -96,7 +96,9 @@ def point(kind,shape,buf,rounds,*,tags=None,profiling=False):
         except NotImplementedError as exc:
             results[tag] = dict(status="unsupported",reason=str(exc))
         except Exception as exc:
-            if tag in ("v0","v1","v2","e01","naive","v2loop") or profiling:
+            # 冻结 v0 的 FP8 大批次已知有舍入边界。保留失败点，不提供计时。
+            if (tag=="v0" and (fd or not isinstance(exc,AssertionError))) or profiling or tag in (
+                    "v1","v2","e01","naive","v2loop"):
                 raise
             # 保留算子实际错误。禁止因缺包或 JIT 失败改用另一个同名实现。
             torch.cuda.synchronize()

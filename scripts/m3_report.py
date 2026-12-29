@@ -81,7 +81,8 @@ def matrix(folder,fd,learn=False):
                     if r["status"]=="unsupported":
                         require(fd and key[4]==1 and name in ("xqa","v0") and r["reason"],"unsupported")
                     else:
-                        require(name in ("xqa","fi","tc","triton","native","native32","strong","prefill") and
+                        frozen = (not fd and name=="v0" and key==(1024,8,True) and r["status"]=="precision")
+                        require((frozen or name in ("xqa","fi","tc","triton","native","native32","strong","prefill")) and
                                 r["status"] in ("precision","error") and (r.get("reason") or
                                 r.get("pre",{}).get("passed") is False),("unexplained failure",key,name))
             rows[key] = results
