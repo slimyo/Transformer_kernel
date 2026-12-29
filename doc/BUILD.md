@@ -315,3 +315,14 @@ bash scripts/profile_m3.sh prep strong "$run/strong.csv" --fp8
 ```
 
 测外部实现需要设备上可导入 FlashInfer、SGLang 与 sgl_kernel。先用 `--mode smoke` 检查适配，另加 `--mode learn` 可运行[教学矩阵](NAIVE.md)。矩阵默认轮换 12 轮。输出 JSONL 首行是环境，随后每行包含一个形状以及各实现的精度、冷缓存与 32 层图循环样本。检查每项的 status，任何 unsupported、precision 或 error 都不能计作跑赢该后端。
+
+### 5.3 复算与分段消融
+
+在根目录运行 `python3 -B scripts/m3_report.py` 可从 [M3 记录](../records/m3/) 重算全表。`--write` 会更新 [实测报告](M3.md) 和两份演进表。运行 `python3 -B scripts/m3_schedule.py` 可离线检查所有权区间。两组实卡消融分别在 [D256](../bench/m3/splits.py) 和 [D128](../bench/m3/long_splits.py) 上固定物理池与输入，改变分段后重新对拍。
+
+```bash
+python3 -B bench/m3/splits.py --out d256-budgets.jsonl
+python3 -B bench/m3/long_splits.py --out d128-budgets.jsonl
+```
+
+D128 的消融直接使用 H，结果用于选择分段，不是独立留出集。D256 的消融用 L32768 和页长 1、16，完整矩阵另含 128K、P64 和多查询。变长时使用图中的长度张量决定每个请求的实际分配，工作区上限由调用者给出的 `num_splits` 决定。

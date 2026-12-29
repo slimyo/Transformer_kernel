@@ -944,15 +944,15 @@
   },
   {
     "path": "records/m3/load.csv",
-    "sha256": "83a4500e075143a106f5a8128d9b026350fe9d89d69b1134e10cdb29871c2cf5",
+    "sha256": "bff51dcdfd7cd0824f8e8ca47918dca99c70bfce8876a00e8c6239136f632341",
     "change": "原件",
-    "source_sha256": "83a4500e075143a106f5a8128d9b026350fe9d89d69b1134e10cdb29871c2cf5"
+    "source_sha256": "bff51dcdfd7cd0824f8e8ca47918dca99c70bfce8876a00e8c6239136f632341"
   },
   {
     "path": "records/m3/contexts.log",
-    "sha256": "a343f5a0bc9594418c9aa8db8bc91e4905c0855663020208a3c226f98fb65623",
+    "sha256": "bfc935468f66a1addf014e6c1c72da77fd54c3bdeba0758fa847474f4853ae35",
     "change": "原件",
-    "source_sha256": "a343f5a0bc9594418c9aa8db8bc91e4905c0855663020208a3c226f98fb65623"
+    "source_sha256": "bfc935468f66a1addf014e6c1c72da77fd54c3bdeba0758fa847474f4853ae35"
   },
   {
     "path": "records/m3/meta.log",
@@ -977,6 +977,36 @@
     "sha256": "5b6ef597528d30dae848f1810f096e86694f666e139f86cf2ec0bd01d8da496f",
     "change": "原件",
     "source_sha256": "5b6ef597528d30dae848f1810f096e86694f666e139f86cf2ec0bd01d8da496f"
+  },
+  {
+    "path": "records/m3/e51-sass.log",
+    "sha256": "e31ae3093e9263e17b06eab547d1b6fcb2c20413e4b8eb12b588974edeebb35f",
+    "change": "原件",
+    "source_sha256": "e31ae3093e9263e17b06eab547d1b6fcb2c20413e4b8eb12b588974edeebb35f"
+  },
+  {
+    "path": "records/m3/env.md",
+    "sha256": "0df10485a0c4fc2375720a84f4c6ec826438999929dbcca13fa16b407839dbfd",
+    "change": "原件",
+    "source_sha256": "0df10485a0c4fc2375720a84f4c6ec826438999929dbcca13fa16b407839dbfd"
+  },
+  {
+    "path": "records/m3/e52-sass.log",
+    "sha256": "2ebb977b3d2158a9aa458e77303f45996f978572cd219d60d96d8ab4833a1bec",
+    "change": "原件",
+    "source_sha256": "2ebb977b3d2158a9aa458e77303f45996f978572cd219d60d96d8ab4833a1bec"
+  },
+  {
+    "path": "records/m3/binary_check.json",
+    "sha256": "129c65e5a00291a190bc439a1c74210493122a81e2a0efcc39b08e07ab283a13",
+    "change": "原件",
+    "source_sha256": "129c65e5a00291a190bc439a1c74210493122a81e2a0efcc39b08e07ab283a13"
+  },
+  {
+    "path": "records/m3/practice.log",
+    "sha256": "e9398f3b9f1a174084ac9446c92d9e82c4d828b02f95629eee244e550bb9058e",
+    "change": "原件",
+    "source_sha256": "e9398f3b9f1a174084ac9446c92d9e82c4d828b02f95629eee244e550bb9058e"
   },
   {
     "path": "records/m3/diag.log",
@@ -1010,9 +1040,9 @@
   },
   {
     "path": "records/flashdecoding/m3/decode.json",
-    "sha256": "474c74704b47ddf98448c95ce571ab518e0c8ae8524e9b12555de05cdae9f879",
+    "sha256": "3623df9ce49d6dee775f8f35113d160a13c2f092af941d36c3edc10465656987",
     "change": "原件",
-    "source_sha256": "474c74704b47ddf98448c95ce571ab518e0c8ae8524e9b12555de05cdae9f879"
+    "source_sha256": "3623df9ce49d6dee775f8f35113d160a13c2f092af941d36c3edc10465656987"
   },
   {
     "path": "records/flashdecoding/m3/ablation.json",
@@ -1022,21 +1052,21 @@
   },
   {
     "path": "records/fused_ops/m3/learn.jsonl",
-    "sha256": "8a0172bb9811039326b1b53ad99bdaf57fd2d7b553d5493fba546a687a0b41f1",
+    "sha256": "130e2363f107fe3016b09d991e7f5514d4651cf6291c2685e55089d1a43d9e68",
     "change": "原件",
-    "source_sha256": "8a0172bb9811039326b1b53ad99bdaf57fd2d7b553d5493fba546a687a0b41f1"
+    "source_sha256": "130e2363f107fe3016b09d991e7f5514d4651cf6291c2685e55089d1a43d9e68"
   },
   {
     "path": "records/fused_ops/m3/matrix0.jsonl",
-    "sha256": "af1f2a1ec841e57c5d08da93a6391e9921aeb8395259db950b89447e343dd538",
+    "sha256": "b2ede84e35acc9d993bba7724b0d9ad87117e2fabc5c6581da0ee455fdd2aecd",
     "change": "原件",
-    "source_sha256": "af1f2a1ec841e57c5d08da93a6391e9921aeb8395259db950b89447e343dd538"
+    "source_sha256": "b2ede84e35acc9d993bba7724b0d9ad87117e2fabc5c6581da0ee455fdd2aecd"
   },
   {
     "path": "records/fused_ops/m3/v1_bf.csv",
-    "sha256": "e986cb9ea63b4363504cb2cd7a1ade2e9423f50e8ec7ea69f5e21e05e6909d25",
+    "sha256": "178ddaa158776a33fcb4c9480099c1543bc262d38bef4450a86093aa1241b0b5",
     "change": "移除绝对路径或行尾空白，测量数据未改",
-    "source_sha256": "199be234bed9726d069dff5ae6ce495f1077305d3339c917f04ced8413940a93"
+    "source_sha256": "1a40f27f0deab04bf3c65d5e2888c28f56d1b347cde9981581e80c92c56eeb7c"
   },
   {
     "path": "records/fused_ops/m3/v1_bf.csv.log",
@@ -1046,9 +1076,9 @@
   },
   {
     "path": "records/fused_ops/m3/v1_fp.csv",
-    "sha256": "e57d24985c3b22d39f9154b04ffd570307587e5ed430d5cb9106f8d8f7b73a79",
+    "sha256": "3833d34f460572bde29870071f23966933a7fe063e97c21bb06f8cc93020f9dd",
     "change": "移除绝对路径或行尾空白，测量数据未改",
-    "source_sha256": "643e8bd22f362e1317bec4f4e96d19bae03dd47f19e7cac36f705132636c1d87"
+    "source_sha256": "b3a94eefb59a42d8a2bdb606e8034e4ee883786b4bea59c2ff309b19577b3736"
   },
   {
     "path": "records/fused_ops/m3/v1_fp.csv.log",
@@ -1058,9 +1088,9 @@
   },
   {
     "path": "records/fused_ops/m3/strong_bf.csv",
-    "sha256": "2eefc70293ae69ec8f710fd2d8de6eb8e5e52affba9ed6b02a2d6fb065f7e3e1",
+    "sha256": "38a6f574cd2da51f749a6e01b53238d684ca526881a6d36b977e8ded0cd4e8ae",
     "change": "移除绝对路径或行尾空白，测量数据未改",
-    "source_sha256": "e658c0115dfa4cb91adab0b62f55ce039288e49834380210e03fc122b3d29a3c"
+    "source_sha256": "52d5ff6593e3e2c5e0e8a7dbd63d055bcf4af068bc9d91151e0366c10fc1636e"
   },
   {
     "path": "records/fused_ops/m3/strong_bf.csv.log",
@@ -1070,9 +1100,9 @@
   },
   {
     "path": "records/fused_ops/m3/strong_fp.csv",
-    "sha256": "915b6d98d1d8a436977a093d173af70d2c833a6666a816c0f9b6e8b7396e5faa",
+    "sha256": "3e40154dacfcfd90e7357a2f41155e967ef5022ce670e43a25e02ca5379a1c8c",
     "change": "移除绝对路径或行尾空白，测量数据未改",
-    "source_sha256": "91a9eadb3e8a84b73a09eb20a84ab6bd73391317a9c4788157c12a37bbd931a1"
+    "source_sha256": "a5220c8827e8884b44aab3bad9568ef48002ac75a12a752e09ed2b010dc6eb7a"
   },
   {
     "path": "records/fused_ops/m3/strong_fp.csv.log",
@@ -1082,63 +1112,63 @@
   },
   {
     "path": "records/flashdecoding/m3/learn.jsonl",
-    "sha256": "f5f21c9e190220d3bd359da996c938007b8da8f5fd96769e5fb1e032b72ff63c",
+    "sha256": "ec6e4e8ab837cd41a11a36852355c00e8ca990e215f9423dee5d68ec54def2da",
     "change": "原件",
-    "source_sha256": "f5f21c9e190220d3bd359da996c938007b8da8f5fd96769e5fb1e032b72ff63c"
+    "source_sha256": "ec6e4e8ab837cd41a11a36852355c00e8ca990e215f9423dee5d68ec54def2da"
   },
   {
     "path": "records/flashdecoding/m3/matrix0.jsonl",
-    "sha256": "364f98306914c01b94f67368abef82a2677b5e5383acfcebea1d80cb9bf60418",
+    "sha256": "777000be6f3242c2396b506340a296d0176f90fca0b981ed1c712c7eff6964a2",
     "change": "原件",
-    "source_sha256": "364f98306914c01b94f67368abef82a2677b5e5383acfcebea1d80cb9bf60418"
+    "source_sha256": "777000be6f3242c2396b506340a296d0176f90fca0b981ed1c712c7eff6964a2"
   },
   {
     "path": "records/flashdecoding/m3/matrix1.jsonl",
-    "sha256": "f326874aafdc7eaa164079010b38c31f7b75dcdc71dd5d288dd68ca15f90a8ff",
+    "sha256": "e2cc37e2ea92d2a13ef6afb8096d127eec2b200680ce0f1bd7b005681ff490a7",
     "change": "原件",
-    "source_sha256": "f326874aafdc7eaa164079010b38c31f7b75dcdc71dd5d288dd68ca15f90a8ff"
+    "source_sha256": "e2cc37e2ea92d2a13ef6afb8096d127eec2b200680ce0f1bd7b005681ff490a7"
   },
   {
     "path": "records/flashdecoding/m3/matrix2.jsonl",
-    "sha256": "4ac5f45bc48b669285ad6e6dd84baade624dfa37dbd8ff4748ceb62fc99d4888",
+    "sha256": "06bba7602fea85469ab7ddffa9549248a592577d4ccafcb5dfeba5f213f2287e",
     "change": "原件",
-    "source_sha256": "4ac5f45bc48b669285ad6e6dd84baade624dfa37dbd8ff4748ceb62fc99d4888"
+    "source_sha256": "06bba7602fea85469ab7ddffa9549248a592577d4ccafcb5dfeba5f213f2287e"
   },
   {
     "path": "records/flashdecoding/m3/matrix3.jsonl",
-    "sha256": "f47fe136cecd2f8133239724118c952179e2be0bc3858c76047da7ecd6999148",
+    "sha256": "3415a649d14c2132f90e70fc548dc2ad8210404535337205f36578c59b6152b5",
     "change": "原件",
-    "source_sha256": "f47fe136cecd2f8133239724118c952179e2be0bc3858c76047da7ecd6999148"
+    "source_sha256": "3415a649d14c2132f90e70fc548dc2ad8210404535337205f36578c59b6152b5"
   },
   {
     "path": "records/flashdecoding/m3/matrix4.jsonl",
-    "sha256": "bff000800bd2558de3ff6c8bd8b0a5564dd902762929911838d1d3c88b849d0d",
+    "sha256": "16c83c67119bc0df2e276f7227c86910766133be14ef99faa18942c538bc8c4e",
     "change": "原件",
-    "source_sha256": "bff000800bd2558de3ff6c8bd8b0a5564dd902762929911838d1d3c88b849d0d"
+    "source_sha256": "16c83c67119bc0df2e276f7227c86910766133be14ef99faa18942c538bc8c4e"
   },
   {
     "path": "records/flashdecoding/m3/matrix5.jsonl",
-    "sha256": "ab778ab144fc0868285018056f79868faba4ac65051ca2df08a47024d8db8952",
+    "sha256": "5b55cf20ab5671ffb966a6bf6520fe209f33ac08dcca3390224ed9c059c0e924",
     "change": "原件",
-    "source_sha256": "ab778ab144fc0868285018056f79868faba4ac65051ca2df08a47024d8db8952"
+    "source_sha256": "5b55cf20ab5671ffb966a6bf6520fe209f33ac08dcca3390224ed9c059c0e924"
   },
   {
     "path": "records/flashdecoding/m3/matrix6.jsonl",
-    "sha256": "8967538a48b5176753eefd716b996d39e36ec5a976773cc14c1de4204d0f4532",
+    "sha256": "45dd08137b07968dfab643c1b54eda4ba4df38234d4092b355038fee54d69db0",
     "change": "原件",
-    "source_sha256": "8967538a48b5176753eefd716b996d39e36ec5a976773cc14c1de4204d0f4532"
+    "source_sha256": "45dd08137b07968dfab643c1b54eda4ba4df38234d4092b355038fee54d69db0"
   },
   {
     "path": "records/flashdecoding/m3/matrix7.jsonl",
-    "sha256": "4400e87c298cbbc0580129999f3f2b2e544b5aa46d1fe00eef40423976805ade",
+    "sha256": "c3871ca7c97ef184ab4a57b92b27a04cca3777fa1b636b6485bb6b52d39b6367",
     "change": "原件",
-    "source_sha256": "4400e87c298cbbc0580129999f3f2b2e544b5aa46d1fe00eef40423976805ade"
+    "source_sha256": "c3871ca7c97ef184ab4a57b92b27a04cca3777fa1b636b6485bb6b52d39b6367"
   },
   {
     "path": "records/flashdecoding/m3/v0_bf.csv",
-    "sha256": "ee9618d7234097861d5ea379b9d2023f304552dcbb0f0bb71ba866100251d8ee",
+    "sha256": "1157e49b4b031aa3b5828e15a1d878a6d0a7e2f79fc743c1541ec2f08ecdb37a",
     "change": "移除绝对路径或行尾空白，测量数据未改",
-    "source_sha256": "9023381e952315a66081be614bb8139fd732c00f74ee53108158db27c223fc06"
+    "source_sha256": "1f04d7dcad03dc24dc62150777fbdd7dd95d5f1fa9d146cdc89b7ba863eeea12"
   },
   {
     "path": "records/flashdecoding/m3/v0_bf.csv.log",
@@ -1148,9 +1178,9 @@
   },
   {
     "path": "records/flashdecoding/m3/v0_fp.csv",
-    "sha256": "4c69793fb2da3da3864e0c8cf84cf7a8ba4e44f1ce42985bf48e40812fd2c9f6",
+    "sha256": "e08a374c6f1a526b66939ec026ad49ddc47cfee50dacba92f90a381826d21f38",
     "change": "移除绝对路径或行尾空白，测量数据未改",
-    "source_sha256": "8c6c6c9c46a254e0d6c1fa7f571836fe024351b0c2f63e3d8c547b16986431ae"
+    "source_sha256": "3489a52673a37d0d5a431496b4d6449db7f11a87c502b521d5ec2e14c15e24e5"
   },
   {
     "path": "records/flashdecoding/m3/v0_fp.csv.log",
@@ -1160,9 +1190,9 @@
   },
   {
     "path": "records/flashdecoding/m3/v1_bf.csv",
-    "sha256": "3ea12f01399de2a9078aa34737eb188a9a841192fee9dc95f7d542e14e22a9b8",
+    "sha256": "e7153faddaa23f1a6f0afa682d885c016cf8acc7fafd9f180587a4ad21ef2f90",
     "change": "移除绝对路径或行尾空白，测量数据未改",
-    "source_sha256": "f954cd1ccdbbd062be1a42ba107ae422cb34b3b158243775e7992a62d4f003f1"
+    "source_sha256": "7e49e9caf07ead344aabde72d1299fe7e8427e9da9cdeddb129f6bd213c9b7ce"
   },
   {
     "path": "records/flashdecoding/m3/v1_bf.csv.log",
@@ -1172,9 +1202,9 @@
   },
   {
     "path": "records/flashdecoding/m3/v1_fp.csv",
-    "sha256": "c2ebb9659cd45eee0b8ce69b53fcbeb0f32debfa4c112424b19f8ee54aa6f45b",
+    "sha256": "b323b7e1e3c933166bc1b9228606d50b8cff579bae0050883706a72131150370",
     "change": "移除绝对路径或行尾空白，测量数据未改",
-    "source_sha256": "e2588d03dacd965ee0f1219204180c21a77d82519053ccfa374871bfe6750e14"
+    "source_sha256": "292e91dfc08784d0525f4cf0563de146122b5f1b4a88d41f1b122ca86617789f"
   },
   {
     "path": "records/flashdecoding/m3/v1_fp.csv.log",
@@ -1184,9 +1214,9 @@
   },
   {
     "path": "records/flashdecoding/m3/v2_bf.csv",
-    "sha256": "9817838ae3e5032559e2e9a718428712a66280461fa4a88f065b61329282f8ae",
+    "sha256": "3774302eff52216b3d059c3faa3271be704de958fd0a2a2ee4c59c7cdec8af2f",
     "change": "移除绝对路径或行尾空白，测量数据未改",
-    "source_sha256": "7623ad960813ccba91b23ad1b38f7eb31523236d61b1b652be52d9c2ed3759a1"
+    "source_sha256": "e6c3d034da64ff1b938ed093ab9ae7da1ed6c62f0c7f8e1b200949ec3641fb51"
   },
   {
     "path": "records/flashdecoding/m3/v2_bf.csv.log",
@@ -1196,9 +1226,9 @@
   },
   {
     "path": "records/flashdecoding/m3/v2_fp.csv",
-    "sha256": "e0fb0441155a77fe555f135aeb0485035631255b2dcde5828a0b83c93be55c80",
+    "sha256": "f2ea8098e9de48d7452b8388123f46a058a5ba8e82d02e71b7e55c7aedbf60c8",
     "change": "移除绝对路径或行尾空白，测量数据未改",
-    "source_sha256": "08977be4fc6a67261db28224fb1cbc48a64691ac9f6549785f1f839c2f448c68"
+    "source_sha256": "a0d19ac72681d9b36d54c97027588a79640e9e78d2196381dce32544fb242e85"
   },
   {
     "path": "records/flashdecoding/m3/v2_fp.csv.log",
@@ -1213,7 +1243,7 @@
   },
   {
     "path": "records/m3/ptxas.log",
-    "sha256": "24e73df539e64478f4ed862ba0d05d6ae21cf72c201d7fc35a4baee9fba439d1",
+    "sha256": "ac2d212b321f5f37eac00af3566413a5027becd0585811e886dc5f6f498183b1",
     "change": "实测日志摘录"
   },
   {
@@ -1385,8 +1415,44 @@
     "source_sha256": "d6beee062189074bb65512183a71d6d339e9935be68fe410d12da9fe3ffe61b0"
   },
   {
+    "path": "records/m3/z47_hsweep.jsonl",
+    "sha256": "389ec3b568cb213bef24754cc3be5e342733aaaf9fcb506416566a36c5b4feca",
+    "change": "原件",
+    "source_sha256": "389ec3b568cb213bef24754cc3be5e342733aaaf9fcb506416566a36c5b4feca"
+  },
+  {
+    "path": "records/m3/z48_mainpoint.jsonl",
+    "sha256": "83b3351169cf9c2a164abdbe06799e31131f41f48911fd895219aee02cc51d77",
+    "change": "原件",
+    "source_sha256": "83b3351169cf9c2a164abdbe06799e31131f41f48911fd895219aee02cc51d77"
+  },
+  {
+    "path": "records/m3/e42l_1_prep_matrix.jsonl",
+    "sha256": "af1f2a1ec841e57c5d08da93a6391e9921aeb8395259db950b89447e343dd538",
+    "change": "原件",
+    "source_sha256": "af1f2a1ec841e57c5d08da93a6391e9921aeb8395259db950b89447e343dd538"
+  },
+  {
+    "path": "records/m3/e42l_1_fd0.jsonl",
+    "sha256": "364f98306914c01b94f67368abef82a2677b5e5383acfcebea1d80cb9bf60418",
+    "change": "原件",
+    "source_sha256": "364f98306914c01b94f67368abef82a2677b5e5383acfcebea1d80cb9bf60418"
+  },
+  {
+    "path": "records/m3/z47_prep_matrix.jsonl",
+    "sha256": "b4621502764c820931bf1e953fcb7c3edd11d4b5eb54b8957a751f2ccc9e0dba",
+    "change": "原件",
+    "source_sha256": "b4621502764c820931bf1e953fcb7c3edd11d4b5eb54b8957a751f2ccc9e0dba"
+  },
+  {
+    "path": "records/m3/e50d_1_prep_matrix.jsonl",
+    "sha256": "7eb883850a7832120d4bb3c6d0edd4874f6eb0d0cd3f427b56299d95b8394d47",
+    "change": "原件",
+    "source_sha256": "7eb883850a7832120d4bb3c6d0edd4874f6eb0d0cd3f427b56299d95b8394d47"
+  },
+  {
     "path": "records/m3/sources.json",
-    "sha256": "649f5a50eab53261dbb32bdab139e2d555c5bea205b1652aa18f5d8dc4a32b96",
+    "sha256": "c1c1ffb876aba4b93c27434fc706bc10ad9e11ba855b257062e2815f61f84f87",
     "change": "实测日志摘录"
   }
 ]

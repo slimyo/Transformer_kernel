@@ -430,6 +430,22 @@ ptxas info    : Compiling entry function '_ZN2fd6stage1ILi128ELb0ELb1ELi1ELi1ELi
 ptxas info    : Function properties for _ZN2fd6stage1ILi128ELb0ELb1ELi1ELi1ELi0ELb0EEEvNS_6ParamsE
     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
 ptxas info    : Used 144 registers, used 0 barriers
+ptxas info    : Compiling entry function '_ZN2fd6stage1ILi128ELb0ELb1ELi1ELi1ELi0ELb1EEEvNS_6ParamsE' for 'sm_120'
+ptxas info    : Function properties for _ZN2fd6stage1ILi128ELb0ELb1ELi1ELi1ELi0ELb1EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 182 registers, used 0 barriers
+ptxas info    : Compiling entry function '_ZN2fd6stage1ILi128ELb0ELb1ELi1ELi1ELi0ELb1EEEvNS_6ParamsE' for 'sm_80'
+ptxas info    : Function properties for _ZN2fd6stage1ILi128ELb0ELb1ELi1ELi1ELi0ELb1EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 153 registers, used 0 barriers, 472 bytes cmem[0]
+ptxas info    : Compiling entry function '_ZN2fd6stage1ILi128ELb0ELb1ELi1ELi1ELi0ELb1EEEvNS_6ParamsE' for 'sm_89'
+ptxas info    : Function properties for _ZN2fd6stage1ILi128ELb0ELb1ELi1ELi1ELi0ELb1EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 152 registers, used 0 barriers, 472 bytes cmem[0]
+ptxas info    : Compiling entry function '_ZN2fd6stage1ILi128ELb0ELb1ELi1ELi1ELi0ELb1EEEvNS_6ParamsE' for 'sm_90'
+ptxas info    : Function properties for _ZN2fd6stage1ILi128ELb0ELb1ELi1ELi1ELi0ELb1EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 152 registers, used 0 barriers
 ptxas info    : Compiling entry function '_ZN2fd6stage1ILi128ELb0ELb1ELi2ELi4ELi0ELb0EEEvNS_6ParamsE' for 'sm_120'
 ptxas info    : Function properties for _ZN2fd6stage1ILi128ELb0ELb1ELi2ELi4ELi0ELb0EEEvNS_6ParamsE
     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
@@ -462,6 +478,22 @@ ptxas info    : Compiling entry function '_ZN2fd6stage1ILi128ELb1ELb0ELi1ELi1ELi
 ptxas info    : Function properties for _ZN2fd6stage1ILi128ELb1ELb0ELi1ELi1ELi0ELb0EEEvNS_6ParamsE
     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
 ptxas info    : Used 134 registers, used 0 barriers
+ptxas info    : Compiling entry function '_ZN2fd6stage1ILi128ELb1ELb0ELi1ELi1ELi0ELb1EEEvNS_6ParamsE' for 'sm_120'
+ptxas info    : Function properties for _ZN2fd6stage1ILi128ELb1ELb0ELi1ELi1ELi0ELb1EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 200 registers, used 0 barriers
+ptxas info    : Compiling entry function '_ZN2fd6stage1ILi128ELb1ELb0ELi1ELi1ELi0ELb1EEEvNS_6ParamsE' for 'sm_80'
+ptxas info    : Function properties for _ZN2fd6stage1ILi128ELb1ELb0ELi1ELi1ELi0ELb1EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 126 registers, used 0 barriers, 472 bytes cmem[0]
+ptxas info    : Compiling entry function '_ZN2fd6stage1ILi128ELb1ELb0ELi1ELi1ELi0ELb1EEEvNS_6ParamsE' for 'sm_89'
+ptxas info    : Function properties for _ZN2fd6stage1ILi128ELb1ELb0ELi1ELi1ELi0ELb1EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 166 registers, used 0 barriers, 472 bytes cmem[0]
+ptxas info    : Compiling entry function '_ZN2fd6stage1ILi128ELb1ELb0ELi1ELi1ELi0ELb1EEEvNS_6ParamsE' for 'sm_90'
+ptxas info    : Function properties for _ZN2fd6stage1ILi128ELb1ELb0ELi1ELi1ELi0ELb1EEEvNS_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 166 registers, used 0 barriers
 ptxas info    : Compiling entry function '_ZN2fd6stage1ILi128ELb1ELb0ELi1ELi4ELi1ELb0EEEvNS_6ParamsE' for 'sm_120'
 ptxas info    : Function properties for _ZN2fd6stage1ILi128ELb1ELb0ELi1ELi4ELi1ELb0EEEvNS_6ParamsE
     0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads

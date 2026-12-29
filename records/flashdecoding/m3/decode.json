@@ -5080,7 +5080,7 @@
    "v2": {
     "passed": true,
     "finite": true,
-    "max_abs": 0.0001220703125,
+    "max_abs": 6.103515625e-05,
     "tol": 0.01
    }
   },
@@ -5872,7 +5872,7 @@
    "v2": {
     "passed": true,
     "finite": true,
-    "max_abs": 0.0001220703125,
+    "max_abs": 0.000244140625,
     "tol": 0.01
    }
   },
@@ -5916,7 +5916,7 @@
    "v2": {
     "passed": true,
     "finite": true,
-    "max_abs": 0.0001220703125,
+    "max_abs": 6.103515625e-05,
     "tol": 0.01
    }
   },
@@ -6026,7 +6026,7 @@
    "v2": {
     "passed": true,
     "finite": true,
-    "max_abs": 0.0001220703125,
+    "max_abs": 6.103515625e-05,
     "tol": 0.01
    }
   },
@@ -6224,7 +6224,7 @@
    "v2": {
     "passed": true,
     "finite": true,
-    "max_abs": 6.103515625e-05,
+    "max_abs": 0.0001220703125,
     "tol": 0.01
    }
   },
@@ -6246,7 +6246,7 @@
    "v2": {
     "passed": true,
     "finite": true,
-    "max_abs": 6.103515625e-05,
+    "max_abs": 3.0517578125e-05,
     "tol": 0.01
    }
   },
@@ -6312,7 +6312,7 @@
    "v2": {
     "passed": true,
     "finite": true,
-    "max_abs": 0.0001220703125,
+    "max_abs": 0.000244140625,
     "tol": 0.01
    }
   },
@@ -6708,7 +6708,7 @@
    "v2": {
     "passed": true,
     "finite": true,
-    "max_abs": 1.52587890625e-05,
+    "max_abs": 3.0517578125e-05,
     "tol": 0.001
    }
   },
@@ -6796,7 +6796,7 @@
    "v2": {
     "passed": true,
     "finite": true,
-    "max_abs": 3.0517578125e-05,
+    "max_abs": 1.52587890625e-05,
     "tol": 0.001
    }
   },

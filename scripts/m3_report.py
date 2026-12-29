@@ -76,6 +76,8 @@ def matrix(folder,fd,learn=False):
             for name,r in results.items():
                 if r["status"]=="ok":
                     events(r,fd,cfg["rounds"])
+                    if not fd and key[2]:
+                        require(all(x["max_abs"][2]==0 for x in [r["pre"],*r["post"]]),"FP8 K bytes")
                 else:
                     require(not any(w in r for w in WINDOWS),"invalid timings on failed backend")
                     if r["status"]=="unsupported":
@@ -117,10 +119,15 @@ def resources():
         require(names and keys==set(product(names,("80","89","90","120"))),group)
         regs = [values[s,"120"] for s in names]
         counts.append([group,len(names),len(keys),f"{min(regs)}–{max(regs)}"])
-    require([row[1] for row in counts]==[26,12,8,22] and len(values)==272,"build coverage")
+    require([row[1] for row in counts]==[28,12,8,22] and len(values)==280,"build coverage")
     arches = re.findall(r"\.sm_(\d+)\.cubin", (RAW/"architectures.log").read_text())
     require(len(arches)==60 and all(arches.count(sm)==15 for sm in ("80","89","90","120")),"fatbin")
-    before,after = (RAW/"e44-sass.log").read_text().splitlines()
+    before,after = (RAW/"e52-sass.log").read_text().splitlines()
+    binary = read(RAW/"binary_check.json")
+    require(binary["new"]==after.split()[0] and len(binary["decode"])==36 and
+            len(binary["other_changes"])==12 and all(k.startswith("_ZN7prep_v1") for k in binary["other_changes"]),
+            "decode assembly drift")
+    require((RAW/"e51-sass.log").read_text().split()[0]==binary["old"],"wrong parent")
     require(before.split()[0]==after.split()[0] and len(before.split()[0])==64,"SASS changed")
     return counts
 
@@ -145,6 +152,9 @@ def validate():
     for path,token in [("layout_final.log","PASS E01, K/V, sWarpO"),("owners.log","PASS 6144 coordinates"),
                        ("meta.log","1122 masks"),("diag.log","PASS naive 1024 8")]:
         require(token in (RAW/path).read_text(),path)
+    practice = (RAW/"practice.log").read_text()
+    require(len(re.findall(r"^reference p0[0-8]_",practice,re.M))==9 and
+            practice.count("   CPU")==43,"practice references")
     for name,sha in read(RAW/"sources.json").items():
         require(digest(ROOT/name)==sha,("source drift",name))
     for tool in ("memcheck","racecheck","synccheck"):
@@ -221,6 +231,9 @@ def micro(fd):
             rows = list(counters((FD if fd else OP)/f"{tag}_{suffix}.csv"))
             require(len(rows)==(2 if fd or tag=="strong" else 1),"launch coverage")
             for i,r in enumerate(rows):
+                require(r["local"]==[0,0],"NCU local traffic")
+                if not fd and tag=="v1":
+                    require(r["smem"]==[0,0],"NCU shared allocation")
                 if fd and tag!="v0":
                     require(("stage1" if not i else "merge_splits") in r["name"],"wrong decode kernel")
                 if not fd and (i or tag=="v1"):
@@ -277,6 +290,88 @@ def pilot(fd):
     return table(["试验","形状","轮数",target,ref],sample)
 
 
+def long_sweep():
+    # 扫描和验收独立，同一档始终来自同一份输入、同一次轮换，避免择优拼接。
+    out = []
+    counts = ["35","39","43","48","52","70","tc"]
+    tests = list(map(json.loads,(RAW/"z47_hsweep.jsonl").read_text().splitlines()))
+    require(len(tests)==2 and {r["fp8"] for r in tests}=={False,True},"H sweep")
+    for r in tests:
+        require((r["h"],r["b"],r["p"],r["n"])==(32,4,16,131072),"H shape")
+        row = r["results"]
+        require(list(row)==counts,"H split counts")
+        for v in row.values():
+            events(v,True,14)
+        out.append(["FP8" if r["fp8"] else "BF16",*[cell(row,t) for t in counts]])
+    return table(["H",*counts],out)
+
+
+def observed(data,names):
+    # 同一后端只以实际适用的行作分母。错误、精度和不支持分别列出。
+    rows = []
+    for tag in names:
+        outcomes = [r[tag]["status"] for r in data.values() if tag in r]
+        rows.append([tag,len(outcomes),*[outcomes.count(k) for k in ("ok","unsupported","precision","error")]])
+    return table(["实现","行数","可计时","不支持","误差超限","调用失败"],rows)
+
+
+def trials():
+    cfg,*tests = map(json.loads,(RAW/"z48_mainpoint.jsonl").read_text().splitlines())
+    require(cfg["rounds"]==12 and cfg["layers"]==32 and cfg["flush_mib"]==256 and len(tests)==4,"E47")
+    rows = []
+    for t in tests:
+        r = t["results"]
+        for tag in ("v1","v2","tc"):
+            events(r[tag],True,12)
+        rows.append([label(t["shape"]),*[cell(r,tag) for tag in ("v1","v2","tc")]])
+    return table(["形状","v1","v2 整页","tc"],rows)
+
+
+def prep_trials(final):
+    # 每轮单独计算 24 个小 T 点。跨轮只展示分布，不能把不同轮的分子分母拿来相除。
+    out = []
+    for label_,name in (("首轮","e42l_1"),("复测","z47"),("提前 K","e50d_1"),("恢复顺序",None)):
+        if name:
+            cfg,*items = map(json.loads,(RAW/f"{name}_prep_matrix.jsonl").read_text().splitlines())
+            require(cfg["kind"]=="prep" and cfg["rounds"]==12 and cfg["layers"]==32 and
+                    cfg["flush_mib"]==256 and cfg["gpu"]==GPU,"prep trial")
+            points = {tuple(x["shape"]):x["results"] for x in items}
+            require(len(items)==36 and set(points)==required(False),"prep trial coverage")
+        else:
+            points = final
+        small = {k:r for k,r in points.items() if k[0]<=32}
+        for row in small.values():
+            for tag in ("v1","strong"):
+                events(row[tag],False,12)
+        for w in WINDOWS:
+            per_pool = [median(timing(row,"v1",w) for k,row in small.items() if k[2]==x) for x in (False,True)]
+            passed = sum(timing(r,"strong",w)/timing(r,"v1",w)>=1.4 for r in small.values())
+            out.append([label_,w,*(f"{t:.3f}" for t in per_pool),f"{passed}/24"])
+    return table(["顺序","窗口","v1 BF16 μs","v1 FP8 μs","相比 strong 达到 1.4×"],out)
+
+
+def verdict(fd,op):
+    # 不能用 128K 主点替代全部长序列，两个窗口也分别判定。
+    gates = []
+    long = {k:r for k,r in fd.items() if k[3]==256 and k[-1]==1 and
+            len(set(k[0]))==1 and k[0][0]>=32768}
+    main = {k:r for k,r in fd.items() if k[3]==128 and k[0]==(131072,)*4}
+    require(len(main)==2 and len(long)==48,"wrong headline denominator")
+    for name,rows,target,others,limit in (
+            ("H 单步解码",main,"v2",("tc","triton"),1.),
+            ("D256 长序列",long,"v2",("tc","triton"),1.),
+            ("MTP 两步和四步",{k:r for k,r in fd.items() if k[-1]>1},"v2",("v2loop",),1.),
+            ("T≤32 的前处理",{k:r for k,r in op.items() if k[0]<=32},"v1",("strong",),1.4)):
+        scores = []
+        for w in WINDOWS:
+            hits = sum(all(timing(row,tag,w) is not None and
+                           timing(row,tag,w)/timing(row,target,w)>=limit for tag in others)
+                       for row in rows.values())
+            scores.append(f"{hits}/{len(rows)}")
+        gates.append([name," 和 ".join(others),f"{limit:g}×",*scores])
+    return table(["目标","同轮对照","最低倍数","冷缓存达标","图重放达标"],gates)
+
+
 def render():
     resources = validate()
     fd,op = matrix(FD,True),matrix(OP,False)
@@ -295,8 +390,11 @@ def render():
         brief += pilot(name=="flashdecoding")
         banks,dram = traffic()
         if name=="flashdecoding":
+            brief += ["E47 固定分段，只有 v2 改用整块地址路径。随后在 H 上扫六档段数。",""]
+            brief += trials()+long_sweep()
             brief += ["H 的 Stage 1 共享冲突及 Stage 2 读冲突如下。E37 与本轮同时改变了分段和输出布局。",""]+banks
         else:
+            brief += ["E49 前后各轮的 v1 小批耗时按池格式取 12 个形状的中位数，达标数逐点计算。",""]+prep_trials(op)
             brief += ["T4096、16/2 的窗口内 NCU DRAM 读写总量如下，strong 为两次发射之和。",""]+dram
         summary.append((name,"\n".join(brief)))
     doc = ["# M3 分页解码与前处理实测","","[学习起点](NAIVE.md) · [复测](BUILD.md) · "
@@ -306,7 +404,7 @@ def render():
            "[负载采样](../records/m3/load.csv)包含中止的尝试，矩阵只取通过独立检查的完整批次。","",
            "每格为冷缓存 / 32 次图内重复的单次耗时，单位 μs，越低越好。单次图前写入 256 MiB，"
            "清缓存不计时。32 次图内重复使用相同输入、页表和地址，预热一次后测重放，用时除以 32。"
-           "每个形状各后端轮换起跑，按 CUDA Event 样本取中位数。捕获前和两次图重放后都核对 FP32 参考。"
+           "每个形状在同一进程内轮换各后端的起跑顺序，每个窗口取 12 个 CUDA Event 样本的中位数。捕获前和两次图重放后都核对 FP32 参考。"
            "分配、页表准备、plan 与 JIT 不计入。这里只测算子，不能推算整模型吞吐。","",
            "所有时间和胜负只绑定该次通过的输出。加速比为对照用时除以候选用时，按未舍入值判定。"
            "误差超限、不支持或调用失败不进入可比数，分母同时列出应测数。横线代表该项不适用。","",
@@ -317,6 +415,12 @@ def render():
             ((k[3]==128 and k[0]==(131072,)*4) or (k[3]==256 and k[0][0]>=32768))}
     require(len(long)==50,"focus set")
     doc += ratios(long,"v2",["tc","triton","xqa","fi"],1.)
+    joint = []
+    for w in WINDOWS:
+        times = [[timing(row,tag,w) for tag in ("tc","triton","v2")] for row in long.values()]
+        comparable = [vals for vals in times if all(vals)]
+        joint.append([w,sum(v<=a and v<=b for a,b,v in comparable),len(comparable),len(times)])
+    doc += table(["窗口","同时追平或超过 TC 和 Triton","共同可比","应测"],joint)
     for title,subset in (("H",{k:r for k,r in long.items() if k[3]==128}),
                          ("D256 BF16",{k:r for k,r in long.items() if k[3]==256 and not k[5]}),
                          ("D256 FP8",{k:r for k,r in long.items() if k[3]==256 and k[5]})):
@@ -329,6 +433,9 @@ def render():
     doc += ["## 资源与核窗口","","四架构按编译入口计数，寄存器为 sm_120 的每线程范围。"
             "旧 v0 不计入新增核零 spill 检查，低架构回退实例包含在编译数量内。",""]
     doc += table(["组","每架构入口","四架构合计","寄存器"],resources)
+    doc += ["E52 只恢复前处理。重编前后的 [36 个解码入口](../records/m3/binary_check.json) 反汇编相同，"
+            "前处理的两条强基线、教学组、计数器及全局回归重新执行。"
+            "[最终两次构建](../records/m3/e52-sass.log)去掉源文件路径后，完整设备反汇编一致。",""]
     doc += ["NCU 在 H 与 T4096、16/2 上采样，保留窗口内全部发射。共享内存列为静态 / 动态，"
             "bank 为读 / 写冲突次数，local 为读 / 写扇区，等待为 long scoreboard 百分比。"
             "NCU 逐核重放与 Event 计时分开，DRAM 字节不能等同于连续运行时的总线流量。",""]
@@ -344,7 +451,8 @@ def render():
             "数值对拍与强基线矩阵分别判定。超限的外部后端与 v0 在下面单列。","",
             "[全局回归](../records/m3/check.log)和 [Meta 检查](../records/m3/meta.log)通过。"
             "Compute Sanitizer 在 quick 子集运行 memcheck、racecheck 和 synccheck。"
-            "三次均无错误，racecheck 无 hazard。",""]
+            "三次均无错误，racecheck 无 hazard。练习区未修改，9 题全部编译并运行了"
+            "[43 个 CPU 参考形状](../records/m3/practice.log)，没有重跑练习题 GPU 判题。",""]
     doc += ["## 原生 FP8 精度对照","","两种 k32 都动态量化 Q。native1 用 FP16 PV，native2 还把概率乘 448 后转 E4M3。"
             "严格使用原 FP32 参考和逐元素容差，最大绝对误差只做定位。",""]
     tests = read(FD/"ablation.json")["ablation"]
@@ -360,14 +468,28 @@ def render():
             "xqa 强制 FlashInfer TRT-LLM XQA，tc 和 fi 分别打开与关闭 Tensor Core 选项，triton 为 SGLang Decode。"
             "P1 保留真实物理页。多查询时 v0、v1、tc、fi、triton 都逐 token 调用，v2loop 为 v2 逐步调用，"
             "prefill 为 FlashInfer FA2 分页因果前向。M1 对照复用 P16、L32768 的单查询行。",""]
+    doc += observed(fd,FD_NAMES+["v2loop","prefill"])
+    doc += ["XQA 不支持 P1，冻结的 v0 也只接受 P16 和 P64。没有重分页。"
+            "误差记录保留在 [解码 JSONL](../records/flashdecoding/m3/)。",""]
     doc += display(fd,FD_NAMES+["v2loop","prefill"])
     doc += ["## 前处理全矩阵","","T 行 BF16 交错投影，D256、旋转 64 列、三轴位置，Gate 直通。"
             "v0 预先将 BF16 表值无损扩为 FP32，v1 调用预分配接口。strong 为 SGLang Triton 融合加独立 CUDA 追加。"
             "native 为 Gemma RMSNorm 和 MRotaryEmbedding 使用的 Triton 旋转，再用相同的追加核。native32 使用同一组 BF16 角度值，在计时前无损扩展成 FP32 表。"
             "两个基线的写页核来自本项目，均执行真实槽位寻址和必要的 FP8 量化。",""]
+    doc += observed(op,PREP_NAMES)
+    doc += ["v0 在 T1024、8/1、FP8 的 K 池有一个字节不同，见[逐链诊断](../records/m3/diag.log)。"
+            "原生链用 BF16 表，在转 FP8 前的舍入偏差会影响最终字节。"
+            "native32 单独作为表计算精度对照。原生链曾在 T4、8/1、BF16 图捕获失效，"
+            "[第一次](../records/m3/e42l_1_prep_matrix.jsonl)和[第二次](../records/m3/z47_prep_matrix.jsonl)记录均留存。",""]
     doc += display(op,PREP_NAMES)
     doc += ["## 教学对照","","仅使用本轮重实现的原始核，旧 E01 数字见[历史记录](DECODE_RESULTS.md)。",""]
     doc += display(learn_fd,["e01","v0","v1","v2"])+display(learn_op,["naive","v0","v1","strong"])
+    # 总表与下面每一行取自相同 Event 数组，按完整形状集合计算分母。
+    doc[4:4] = ["## 验收摘要","","**部分达标。** H 的两个池格式达到目标，D256 尚有反例。"
+                "两步和四步草稿均快于逐 token 循环，四步在大部分形状落后 XQA。"
+                "小批前处理在图重放窗口达标，清缓存后仍有差距。",""] + verdict(fd,op) + [
+                "tc 是 FlashInfer-TC，triton 是 SGLang Triton，v2loop 是逐 token 调用 v2，"
+                "strong 包含 SGLang 融合与独立写页两次发射。逐行可比性与 XQA 覆盖见下文。",""]
     return "\n".join(doc),summary
 
 
