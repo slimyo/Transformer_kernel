@@ -23,9 +23,12 @@ __global__ __launch_bounds__(128,4) void merge_splits(Params p,int tile) {
         x+=w*a.x;
         y+=w*a.y;
     }
-    __shared__ float2 pairs[4][32];              // [warp,lane,列对]，每个 warp 写两个 128 B 事务
+    // [分量,warp,lane]。归并者按分量读，不能让相邻 lane 跨两个 float。
+    // E37 的 [warp,lane,分量] 在单分量读取时跨步为 2，三轮 × 两个分量 × 256 CTA。
+    __shared__ float pairs[2][4][32];
     __shared__ float den[4];
-    pairs[warp][lane]=make_float2(x,y);
+    pairs[0][warp][lane]=x;
+    pairs[1][warp][lane]=y;
     if (lane==0) den[warp]=sum;
     __syncthreads();                             // 发布四个局部分母、分子，禁止任何 warp 提前退出
     if (warp) return;
@@ -33,8 +36,8 @@ __global__ __launch_bounds__(128,4) void merge_splits(Params p,int tile) {
     CUTE_UNROLL
     for (int w=1;w<4;++w) {
         sum+=den[w];
-        x+=pairs[w][lane].x;
-        y+=pairs[w][lane].y;
+        x+=pairs[0][w][lane];
+        y+=pairs[1][w][lane];
     }
     float mul=sum>0?p.vs/sum:0.f;
     int64_t oi=(int64_t(b)*p.m*p.h+idx)*D+d;
