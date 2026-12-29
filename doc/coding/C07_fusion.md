@@ -100,7 +100,7 @@ for (int j=0;j<8;j+=2) {
 
 **读代码要落到调用方**　找到真实链路中预先构造的 q 和 gate。每层用完前一层输出后才复用它们，十份 KV 历史却始终独立。比较 [M3 分离小核与融合链](../NAIVE.md) 和 [整段实测](../M4.md)，回答为什么单 warp 发射的收益在整模中会缩小。
 
-[chain.py 第 109–112 行](../../bench/qwen4/chain.py#L109-L112)
+[chain.py 第 116–119 行](../../bench/qwen4/chain.py#L116-L119)
 
 ```python
 get_ops().fused_qk_rmsnorm_mrope_paged_kv_quant_append_out(

@@ -240,7 +240,7 @@ items[name] = tensor.contiguous().to(device)
 
 把 `[T,4,2048]` 画成四条平行残差。先分别归一化，拼为 8192 列。两个小矩阵给出逐分量的混合系数，乘回原值再对四路平均，得到送入 QKV 的 2048 列。另一路产生四个注入系数，决定输出投影怎样加回每条残差。这里的混合门与 Q 旁边的注意力门有不同的尺寸和作用。
 
-[chain.py 第 20–25 行](../../bench/qwen4/chain.py#L20-L25)
+[chain.py 第 22–27 行](../../bench/qwen4/chain.py#L22-L27)
 
 ```python
 y = norm(x, layer.norm.view(4, 2048)).flatten(1)
@@ -249,6 +249,17 @@ mix = F.linear(low, layer.up.to(x.dtype)).sigmoid()
 a = (mix * y).view(-1, 4, 2048).mean(1)
 inject = 2 * torch.sigmoid(F.linear(y, layer.inject.to(x.dtype)) / 4)
 return a, inject
+```
+
+对照 FP8 预填充的投影分支。矩阵和输入仍是 BF16，显式要求 mm 返回 FP32 再转成 FP16。这样会多读写一次临时结果，所以计时必须包括转换。三栈都用相同处理。相同的 QKV 张量送入三个前处理实现，之后 Q 和 Gate 统一转回 BF16。
+
+[chain.py 第 157–160 行](../../bench/qwen4/chain.py#L157-L160)
+
+```python
+if self.wide_projection and tag != "fp32":
+    packed = torch.mm(a, w.qkv.T, out_dtype=torch.float32).half()
+else:
+    packed = F.linear(a, w.qkv.to(x.dtype))
 ```
 
 在十层链路中找出 `out` 的来源。先在同一批新槽上按后端逐层重算，再恢复本项目的填页历史，避免最后一个外部后端决定下一阶段输入。如下代码在捕获后的第一次与最后一次重放都核对结果。
