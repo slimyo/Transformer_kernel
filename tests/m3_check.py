@@ -186,8 +186,18 @@ def fused(quick):
             a[5][1] = len(a[6])
         ref = reference(*a)
         extra.append(dict(tag="edge",n=n,**verify(a,op(*a),ref)))
+    # 对齐的 Qwen4 特化也要经过 sanitizer 和逐字节写池核对，包含 warp 尾块及负槽位。
+    aligned = []
+    for hk,fp8,n in product((1,2),(False,True),(1,19)):
+        a = list(inputs(n,8*hk,hk,256,True,True,torch.bfloat16,fp8,815+n,pad=n>1))
+        a[0] = a[0].clone(memory_format=torch.contiguous_format)
+        a[4] = a[4].bfloat16()
+        ref = axis_ref(a,(16,8,8),False)
+        out = tuple(torch.empty_like(t) for t in ref[:2])
+        write(*a[:8],*out,*a[8:],mrope_axis_mask((16,8,8),False))
+        aligned.append(dict(hk=hk,fp8=fp8,n=n,**verify(a,out,ref)))
     if quick:
-        return dict(rows=rows,extra=extra)
+        return dict(rows=rows,extra=extra,aligned=aligned)
     a = inputs(17,16,2,256,True,True,torch.bfloat16,True,777)
     out = op(*a)
     stream = torch.cuda.Stream()
@@ -214,7 +224,7 @@ def fused(quick):
     count = sum(reject(op,*a[:i],x,*a[i+1:]) for i,x in bad)
     count += reject(write,*a[:8],out[0],out[0],*a[8:])+reject(op,*a,3)+reject(op,*a,None,a[0])
     count += reject(mrope_axis_mask,(11,11,11))
-    return dict(rows=rows,extra=extra,rejected=count,graph=True,compiled=True)
+    return dict(rows=rows,extra=extra,aligned=aligned,rejected=count,graph=True,compiled=True)
 
 
 def main():

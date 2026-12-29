@@ -117,11 +117,74 @@ __global__ __launch_bounds__(128,4) void warp_append(Params p) {
     else put(v?p.vp:p.kp,(slot*p.hk+kh)*D+lane*N,values,p.fp8,v?p.vs:p.ks);
 }
 
+// ================= (4) Qwen4 对齐特化。单头的 256 列压入 32×8 个 BF16 =================
+// E33 小批图中通用核未达标。只固定可由 host 证明的属性，保留独立输入跨度与轴掩码。
+template<int HK,bool Byte>
+__global__ __launch_bounds__(128,4) void qwen_append(Params p) {
+    using T=__nv_bfloat16;
+    using Vec=Pack<T,8>;
+    constexpr int H=8*HK;
+    const int id=blockIdx.x*(blockDim.x/32)+threadIdx.x/32;
+    const int t=id/(H+2*HK), h=id%(H+2*HK), lane=threadIdx.x&31;
+    if (t>=p.n) return;
+    bool q=h<H, v=h>=H+HK;
+    int kv=h&(HK-1);
+    Row row=q?p.x:(v?p.v:p.k);
+    // 向量内第 j 列归 lane*8+j。头距 Q 为 2D、K/V 为 D。读取 slot 与读向量无依赖。
+    int64_t off=int64_t(t)*row.stride+(q?h*512:kv*256)+lane*8;
+    auto* ptr=reinterpret_cast<const Vec*>(static_cast<const T*>(row.p)+off);
+    auto x=*ptr;
+    int64_t slot=q?0:p.loc(t);
+    if (!q && (slot<0 || slot>=p.capacity)) return;
+    int64_t cache=(slot*HK+kv)*256+lane*8;
+    if (v) {
+        put(p.vp,cache,x,Byte,p.vs);
+        return;
+    }
+    int64_t out=(int64_t(t)*H+h)*256+lane*8;
+    if (q) put(p.gate,out,ptr[32],false,1.f);
+    auto wt=reinterpret_cast<const Vec*>(q?p.wq:p.wk)[lane];
+    // (1) 一条 lane 只查自己负责的一对频率，两个 BF16 共享一个 32-bit shuffle。
+    int axis=(p.axes>>(2*lane))&3;
+    int64_t pos=p.pos(axis*p.n+t);
+    auto* table=static_cast<const uint16_t*>(p.table);
+    uint32_t cs=0x3f80u;                       // 越界取单位旋转 (1,0)
+    if (pos>=0 && pos<p.max_pos)
+        cs=unsigned(table[pos*64+lane])|(unsigned(table[pos*64+lane+32])<<16);
+    // (2) 保持原逐列平方和顺序，先舍入到 BF16。用四个槽表示八列，缩短中间值寿命。
+    float sum=0.f;
+    #pragma unroll
+    for (int j=0;j<8;++j) sum+=float(x.x[j])*float(x.x[j]);
+    #pragma unroll
+    for (int bit=16;bit;bit>>=1) sum+=__shfl_xor_sync(All,sum,bit);
+    float inv=rsqrtf(sum/256+p.eps);
+    #pragma unroll
+    for (int j=0;j<8;++j) x.x[j]=T((float(x.x[j])*inv)*(float(wt.x[j])+p.shift));
+    // (3) lane 0..7 的 NeoX 伙伴都在这八条内部。所有 32 条仍要为查表广播提供数据。
+    #pragma unroll
+    for (int j=0;j<8;j+=2) {
+        unsigned pair=__bfloat16_as_ushort(x.x[j])|(unsigned(__bfloat16_as_ushort(x.x[j+1]))<<16);
+        unsigned mate=__shfl_xor_sync(All,pair,4);
+        #pragma unroll
+        for (int e=0;e<2;++e) {
+            unsigned trig=__shfl_sync(All,cs,8*(lane&3)+j+e);
+            if (lane<8) {
+                float other=float(__ushort_as_bfloat16(uint16_t(mate>>(16*e))));
+                float c=float(__ushort_as_bfloat16(uint16_t(trig)));
+                float s=float(__ushort_as_bfloat16(uint16_t(trig>>16)));
+                x.x[j+e]=T(__fadd_rn(__fmul_rn(float(x.x[j+e]),c),__fmul_rn(lane<4?-other:other,s)));
+            }
+        }
+    }
+    if (q) put(p.q,out,x,false,1.f);
+    else put(p.kp,cache,x,Byte,p.ks);
+}
+
 template<bool Only>
 void dispatch(Params p,bool half,int d,cudaStream_t stream) {
     if (!p.n) return;
     int warps=p.n<=4 ? 1 : 4;
-    int blocks=(p.n*((Only?0:p.hq)+2*p.hk)+warps-1)/warps;
+    int blocks=(int64_t(p.n)*((Only?0:p.hq)+2*p.hk)+warps-1)/warps;
     auto run=[&]<class T,int D>() { warp_append<T,D,Only><<<blocks,warps*32,0,stream>>>(p); };
     if (half) {
         if (d==128) run.template operator()<__half,128>();
@@ -131,6 +194,20 @@ void dispatch(Params p,bool half,int d,cudaStream_t stream) {
         else run.template operator()<__nv_bfloat16,256>();
     }
 }
-void launch(Params p,bool half,int d,cudaStream_t s) { dispatch<false>(p,half,d,s); }
+void launch(Params p,bool half,int d,cudaStream_t s) {
+    auto aligned=[](Row row) { return uintptr_t(row.p)%16==0 && row.stride%8==0; };
+    if (!half && d==256 && (p.hk==1 || p.hk==2) && p.hq==8*p.hk &&
+        p.gate_in && p.multi && p.round_norm && p.table_kind==1 && !p.fp32_weight &&
+        aligned(p.x) && aligned(p.k) && aligned(p.v) && uintptr_t(p.wq)%16==0 && uintptr_t(p.wk)%16==0) {
+        int w=p.n<=16?1:4;
+        int blocks=(int64_t(p.n)*(p.hq+2*p.hk)+w-1)/w;
+        auto submit=[&]<int HK>() {
+            if (p.fp8) qwen_append<HK,true><<<blocks,w*32,0,s>>>(p);
+            else qwen_append<HK,false><<<blocks,w*32,0,s>>>(p);
+        };
+        if (p.hk==1) submit.template operator()<1>();
+        else submit.template operator()<2>();
+    } else dispatch<false>(p,half,d,s);
+}
 void write_cache(Params p,bool half,int d,cudaStream_t s) { dispatch<true>(p,half,d,s); }
 } // namespace prep_v1

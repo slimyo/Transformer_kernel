@@ -156,7 +156,8 @@ def validate():
     require(all(r["passed"] for r in test["extra_fd"]),"extra decode")
     op = read(OP/"fused.json")["fused"]
     require(len(op["rows"])==128 and len(op["extra"])==52 and op["rejected"]==15 and
-            op["graph"] and op["compiled"] and all(r["passed"] for r in op["rows"]+op["extra"]),"prep")
+            op["graph"] and op["compiled"] and len(op["aligned"])==8 and
+            all(r["passed"] for r in op["rows"]+op["extra"]+op["aligned"]),"prep")
     return resources()
 
 
@@ -215,7 +216,7 @@ def micro(fd):
                 if fd and tag!="v0":
                     require(("stage1" if not i else "merge_splits") in r["name"],"wrong decode kernel")
                 if not fd and (i or tag=="v1"):
-                    require("warp_append" in r["name"],"append kernel")
+                    require(("warp_append" if i else "qwen_append") in r["name"],"append kernel")
                 text = lambda a: " / ".join(map(str,a))
                 values.append(["BF16" if suffix=="bf" else "FP8",tag,i+1,r["ctas"],r["regs"],
                                text(r["smem"]),text(r["bank"]),text(r["local"]),f"{r['wait']:.2f}",r["dram"]])
