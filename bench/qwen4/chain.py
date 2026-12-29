@@ -1,4 +1,6 @@
 """10 层注意力子系统 + 独立 MTP 草稿层。TP2 只取 rank 0，不模拟另一个 rank 的归约。"""
+from dataclasses import replace
+
 import torch
 import torch.nn.functional as F
 from transformer_kernel import get_ops
@@ -72,7 +74,12 @@ class Case:
         rng = torch.Generator(device="cuda").manual_seed(seed + length)
         x = torch.randn(n, 2048, device="cuda", dtype=BF, generator=rng)
         self.hidden = x[:, None].expand(-1, 4, -1)
-        self.q = x.new_empty(n, self.h, 256)
+        # FP8 Prefill 中，BF16 投影会把接近 E4M3 中点的值提前舍入到中点。
+        # 输入和矩阵仍是 BF16。保留投影的 FP32 累加结果，再一次转成 FP16 交给三个栈。
+        self.wide_projection = fp8 and not self.history
+        if self.wide_projection:
+            self.weights = [replace(w, wq=w.wq.float(), wk=w.wk.float()) for w in weights]
+        self.q = x.new_empty(n, self.h, 256, dtype=torch.float16 if self.wide_projection else BF)
         self.gate = torch.empty_like(self.q)
         self.axis = torch.arange(32, device=x.device, dtype=torch.int32) % 3
         freq = 1e7 ** (-torch.arange(32, device=x.device).float() / 32)
@@ -147,7 +154,10 @@ class Case:
         a, inject = read_streams(x, w)
         if mark:
             mark("hc_gate")
-        packed = F.linear(a, w.qkv.to(x.dtype))
+        if self.wide_projection and tag != "fp32":
+            packed = torch.mm(a, w.qkv.T, out_dtype=torch.float32).half()
+        else:
+            packed = F.linear(a, w.qkv.to(x.dtype))
         if mark:
             mark("qkv")
         if tag == "fp32":
@@ -155,6 +165,9 @@ class Case:
         else:
             q, gate = self.prepare(tag, w, packed, pools)
             del packed
+            # 预填充仍用 BF16 Attention 和输出投影，显式转换也计入前处理时间。
+            if self.wide_projection:
+                q, gate = q.to(BF), gate.to(BF)
             if mark:
                 mark("prep")
             if self.history:
