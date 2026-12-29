@@ -44,10 +44,21 @@ __global__ __launch_bounds__(D,1) void norm(Params p,T const* input,float* dst,b
     auto y=make_tensor(make_gmem_ptr(dst),l);
     float u=float(x(blockIdx.x,c));
     __shared__ float tmp[D];
+    // E40 的逐列二分树在 1024 行测试中有一个 K 值落在 BF16 舍入边界的另一侧。
+    // 仍然让每列线程发布平方，但用 (lane,slot) 视图按寄存器版本的次序取得 32 个部分和。
     tmp[c]=u*u;
-    __syncthreads();                            // 平方值已发布，归约读者才能跨 warp 读取
+    __syncthreads();                            // 发布 D 个平方值
+    float part=0.f;
+    if (c<32) {
+        auto sq=make_tensor(make_smem_ptr(tmp),Layout<Shape<_32,Int<D/32>>,Stride<Int<D/32>,_1>>{});
+        CUTE_UNROLL
+        for (int j=0;j<D/32;++j) part+=sq(c,j);
+    }
+    __syncthreads();                            // 读者离开后，前 32 个槽改作归约区
+    if (c<32) tmp[c]=part;
+    __syncthreads();                            // 第一层输入全部就绪
     CUTE_UNROLL
-    for (int span=D/2;span;span/=2) {
+    for (int span=16;span;span/=2) {
         if (c<span) tmp[c]+=tmp[c+span];
         __syncthreads();                        // 本轮部分和全部落定，阻止下一轮提前覆盖
     }
