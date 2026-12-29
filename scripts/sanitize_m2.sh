@@ -6,7 +6,7 @@ mkdir "$out"
 for tool in memcheck racecheck synccheck; do
     log="$out/$tool.log"
     # 以命名空间覆盖前处理、主循环、归并和 GQA。v2 大网格会调用 v1。
-    compute-sanitizer --tool "$tool" --error-exitcode 1 --kernel-name-base demangled \
+    compute-sanitizer --tool "$tool" --error-exitcode 1 --demangle full \
         --kernel-name kns=fa_v1 --kernel-name kns=fa_v2 \
         "${PYTHON:-python3}" -B tests/attention_m2.py --quick > "$log" 2>&1 || {
         tail -35 "$log"

@@ -117,12 +117,17 @@ __global__ __launch_bounds__(128,(D==256?1:2)) void flash_gqa(Wide a) {
         auto score=partition_fragment_C(MMA<T>{},fa::Block<64,32>{}); // ((2,2),1,4)
         clear(score);
         if constexpr (D==256) {
-            // 用四个 64 列子块界定 A/B 的生存期。每步 4 次 k16，不展开外层的 4 个子块。
-            // sQ 仍只有一份，切片沿列偏移 64，保留原来的行步长和异或。
+            // 以列子块界定 A/B 生存期。sm_80/89 上 64 列仍 spill，改用两次 k16。
+            // sQ 仍只有一份，切片保留原来的行步长和异或。
+#if __CUDA_ARCH__ < 900
+            constexpr int Width=32;
+#else
+            constexpr int Width=64;
+#endif
             #pragma unroll 1
-            for (int slab=0; slab<4; ++slab) {
-                auto qs=local_tile(sq,fa::Block<64,64>{},make_coord(_0{},slab));
-                auto ks=local_tile(slot(j,0),fa::Block<32,64>{},make_coord(_0{},slab));
+            for (int slab=0; slab<D/Width; ++slab) {
+                auto qs=local_tile(sq,fa::Block<64,Width>{},make_coord(_0{},slab));
+                auto ks=local_tile(slot(j,0),fa::Block<32,Width>{},make_coord(_0{},slab));
                 qk<T>(qs,ks,score);
             }
         } else qk<T>(sq,slot(j,0),score);
