@@ -40,6 +40,7 @@ if(CMAKE_CUDA_ARCHITECTURES MATCHES "(^|;)(8[0-8]|native|all)")
   file(CONFIGURE OUTPUT "${FD_SOURCE}" CONTENT "#include <cuda_fp8.h>\n${FD_TEXT}" @ONLY)
 endif()
 add_library(flash_cute SHARED
+  src/flashdecoding/paged_ops.cpp
   src/flashdecoding/versions/v1_conflict_free_bf16_tc/decode.cu
   src/flashdecoding/versions/v1_conflict_free_bf16_tc/merge.cu
   src/flashdecoding/versions/v2_sm120_fp8_tc_mtp_varlen/dispatch.cu

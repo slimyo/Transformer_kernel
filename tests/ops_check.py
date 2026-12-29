@@ -34,7 +34,7 @@ def decode():
         for kv in ("same","fp8_e4m3"):
             args = make_paged_inputs([137,23],8,1,d,16,torch.bfloat16,kv_dtype=kv)
             be = CuteBackend("v2")
-            assert be.op is get_ops().paged_decode_fwd and be.fp8_op is get_ops().paged_decode_fp8_fwd
+            assert be.op is get_ops("v0").paged_decode_fwd and be.fp8_op is get_ops("v0").paged_decode_fp8_fwd
             be.plan(args)
             assert check_close(be.run(args),paged_gqa_decode_ref(args),torch.bfloat16)["passed"]
     print("PASS torch.ops paged_decode D128/D256, same and E4M3")
