@@ -6,6 +6,8 @@
 
 ![从一个具体查询头追到输出](images/path.svg)
 
+推理主线从 [原始核白板推导](NAIVE.md) 开始。先追踪物理页 7 上的一列，再对照 [分段与草稿验证](../src/flashdecoding/EVOLUTION.md) 和 [寄存器旋转与写页](../src/fused_ops/EVOLUTION.md)。
+
 训练主线先读 [v0 到 v2 的设计与反例](../src/flashattention/EVOLUTION.md)，再从 [同一批输入的实测](M2.md) 核对收益。后续章节中链接到顶层 forward.cu、backward.cu 的逐行走读保留 v0，用来对照新版的分工与同步变化。
 
 ## 先试着交出三幅图

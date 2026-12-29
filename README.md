@@ -2,7 +2,7 @@
 
 从两种查询形状学习 CUDA 注意力核。先确定谁写输出，再推导数据布局、寄存器分工与跨块合并。**FlashAttention** 用 CuTe C++ 实现前向、分离反向和融合反向，公开接口与 DSL 对齐。**FlashDecoding** 从分页 GQA 出发，讲清长历史切分、D128 半 warp 和 E4M3 缓存。
 
-[顶层设计](doc/DESIGN.md)　·　[解码优化](doc/DECODE_OPT.md)　·　[寄存器交互实验](doc/layout.html)　·　[面试白板题](doc/INTERVIEW.md)
+[从 E01 和六个小核开始](doc/NAIVE.md)　·　[顶层设计](doc/DESIGN.md)　·　[解码优化](doc/DECODE_OPT.md)　·　[寄存器交互实验](doc/layout.html)　·　[面试白板题](doc/INTERVIEW.md)
 
 [v0 → v2 设计推导](src/flashattention/EVOLUTION.md)　·　[三版训练与 GQA 实测](doc/M2.md)　·　[统一构建与 v0 结果](doc/M1.md)　·　[E06 历史实测](doc/VALIDATION.md)　·　[开始学习](doc/START.md)　·　[构建与运行](doc/BUILD.md)　·　[笔试工作区](practice/README.md)
 
@@ -10,6 +10,7 @@
 
 ```bash
 bash scripts/offline.sh                     # Python 3.10+，无需 GPU
+bash scripts/check_m3_layout.sh            # 主机枚举搬运、点积、写回与 bank
 bash scripts/check_layout.sh               # 主机验证 CuTe 分区、宽头布局和首尾调度
 bash practice/run.sh 00                     # CUDA 热身题
 bash scripts/check_gpu.sh flash             # 编译并对拍 FlashAttention
@@ -27,9 +28,9 @@ GPU 命令的目标机为 RTX 5070 Ti，请先看[环境配置](doc/BUILD.md)。
 
 | 想弄清的问题 | 实现 | 检查和实测 |
 |---|---|---|
-| 历史 KV 太长，怎样让多个头共读并且并行归一化？ | [FlashDecoding](src/flashdecoding/flash_decoding_cute.cu) | [全矩阵与切分对照](doc/VALIDATION.md) · [历史矩阵](doc/DECODE_RESULTS.md) |
+| 历史 KV 太长，怎样让多个头共读并且并行归一化？ | [解码 v1/v2](src/flashdecoding/EVOLUTION.md) · [E01](src/flashdecoding/versions/naive_e01/decode.cu) | [全矩阵与切分对照](doc/VALIDATION.md) · [历史矩阵](doc/DECODE_RESULTS.md) |
 | 不保留完整概率矩阵，怎样算训练前向和梯度？ | [CuTe C++](src/flashattention/) · [DSL 对照](src/flashattention/dsl/) | [三版训练、DSL 与 SDPA](doc/M2.md) · [改写前的消融](doc/FLASH_RESULTS.md) |
-| 交错 Q/Gate 怎样旋转并追加到分页 KV？ | [前处理 v0](src/fused_ops/versions/v0_block_smem_naive_fused/append.cu) | [原理](doc/study/S07_fusion.md) · [对拍](tests/fused_check.py) |
+| 交错 Q/Gate 怎样旋转并追加到分页 KV？ | [前处理 v0/v1](src/fused_ops/EVOLUTION.md) · [六或八个小核](src/fused_ops/versions/naive_steps/steps.cu) | [原理](doc/study/S07_fusion.md) · [对拍](tests/fused_check.py) |
 
 三个算子共用根目录 CMake 工程和 torch.ops 注册。[FlashAttention](src/flashattention/EVOLUTION.md)、[FlashDecoding](src/flashdecoding/EVOLUTION.md)、[Qwen4 前处理](src/fused_ops/EVOLUTION.md) 分别记录对应版本的资源与证据。
 

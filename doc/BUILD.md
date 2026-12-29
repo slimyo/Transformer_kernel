@@ -46,8 +46,8 @@ q,k,v,go = [torch.randn(2,97,64,device="cuda",dtype=torch.bfloat16) for _ in ran
 o,l2 = ops.flash_fwd(q,k,v,True)
 dq,dk,dv = ops.flash_bwd(q,k,v,o,l2,go,True,True)
 print(ops.flash_fwd.default._schema)
-print(torch.ops.cute_flashdecoding.paged_decode_fwd.default._schema)
-print(torch.ops.transformer_kernel.fused_qk_rmsnorm_mrope_paged_kv_quant_append.default._schema)
+print(ops.paged_decode_fwd.default._schema)
+print(ops.fused_qk_rmsnorm_mrope_paged_kv_quant_append_out.default._schema)
 ```
 
 手动梯度走显式 `flash_bwd`。可微接口和配置扫描仍使用下一节的 `flash_cute.py`。解码沿用 `torch.ops.cute_flashdecoding` 中的同型和 E4M3 接口。`CuteBackend("v2")` 的参数表示历史分段策略，与源码版本 v0 是两个维度。Ampere 缺少 E06 的 E4M3 转半精度指令，多架构构建仅在生成目录引入[兼容分支](../src/flashdecoding/fp8_conversion.cuh)，封存文件不变。
@@ -140,7 +140,7 @@ cp -r tests/fixtures/20261227/. "$work/"
 
 ### 2.4 v2 GQA 与变长前向
 
-`get_ops()` 和 `set_version()` 默认选择 v2。版本选择只影响 FlashAttention。v0 保留原始训练核与配置扫描，v1 使用编译期选择的 K/V 流水和三次发射的融合反向，v2 在小因果网格分摊扫描，并增加 GQA 推理入口。已建立的训练计算图和 runner 保持创建时的版本。调用 `set_fwd_config(**kw)` 传入历史 tile 扫描参数时，显式使用 v0 的 Config 前向，清空参数后回到所选版本。v1、v2 手动反向有任意需求时一次计算三份梯度，`need` 决定返回哪些。
+`get_ops()` 和 `set_version()` 默认选择 v2。`get_ops` 同时选择三个算子，`flash_cute.set_version` 只影响 FlashAttention。v0 保留原始训练核与配置扫描，v1 使用编译期选择的 K/V 流水和三次发射的融合反向，v2 在小因果网格分摊扫描，并增加 GQA 推理入口。已建立的训练计算图和 runner 保持创建时的版本。调用 `set_fwd_config(**kw)` 传入历史 tile 扫描参数时，显式使用 v0 的 Config 前向，清空参数后回到所选版本。v1、v2 手动反向有任意需求时一次计算三份梯度，`need` 决定返回哪些。
 
 ```python
 import torch
@@ -202,6 +202,8 @@ done
 
 ## 3 Paged GQA FlashDecoding
 
+### 3.1 历史 E06 接口与分段复现
+
 ```bash
 bash scripts/check_gpu.sh decode
 mkdir -p runs
@@ -245,3 +247,71 @@ bash scripts/sanitize.sh "$run/sanitizer"  # 三个算子各跑三种检查
 ```
 
 [源码走读](coding/C07_fusion.md) · [基准与 FP32 参考](../bench/fused_ops/correctness.py) · [三算子 v0 记录](M1.md)
+
+## 5 M3 版本选择与实卡复测
+
+| 调用 | FlashAttention | FlashDecoding | 前处理 |
+|---|---|---|---|
+| `get_ops("v0")` | v0 | E06 | 每头一个块，只有返回值接口 |
+| `get_ops("v1")` | v1 | v1 单查询 | 每头一个 warp，有预分配接口 |
+| `get_ops()` 或 `get_ops("v2")` | v2 | v2 单查询或多查询 | 同 v1 |
+
+### 5.1 多查询
+
+在源码根目录运行。页表是 int32 [B,页表宽度]，每行按逻辑页顺序存物理页号。历史长度包含本次草稿块。长度必须在已分配范围内，所有有效页号须合法。每个样本的 m 从 0 开始，可见长度为 L-M+m+1。需要常规草稿验证时保证 L≥M。v1/v2 允许页长 1、16、64 和组大小 1 到 16。D128、D256 支持 FP16 或 BF16，页池同型或 E4M3FN。默认 FP8 只量化页池。
+
+```python
+import torch
+from transformer_kernel import get_ops
+from bench.m3.decode import make, reference
+
+a = make([129,1025], hq=8, hk=1, d=256, ps=1, fp8=True, m=2)
+q = a["q"]                                      # [2,2,8,256]
+o = torch.empty_like(q)
+splits = 8
+po = torch.empty(q.numel()*splits, dtype=torch.float32, device=q.device)
+z = po.new_empty(po.numel()//q.shape[-1])
+args = q, a["k_cache"], a["v_cache"], a["block_table"], a["kv_lens"], o, po, z, a["sm_scale"]
+get_ops().paged_decode_fp8_fwd(*args, a["k_scale"], a["v_scale"], splits)
+torch.testing.assert_close(o, reference(a), atol=.01, rtol=.01)
+```
+
+同型调用 `get_ops().paged_decode_fwd(*args, splits)`。传入 3D Q 时 M=1，4D Q 只用于 v2，M 取 1、2、4、8。张量同设备连续，向量缓冲区满足 16 B 对齐，输出与工作区相互独立且不覆盖输入。分段数 1 到 1024。FP32 工作区只作为临时存储，动态调度后的任务编号不等于原来的 (b,split)，也不能把 z 交给 E01 的自然对数合并。工作区可以在同流中复用。通过 [Paged](../bench/m3/decode.py) 先 plan 再 run 可免手工指定容量。
+
+### 5.2 分离投影与预分配写回
+
+```python
+import torch
+from transformer_kernel import get_ops, mrope_axis_mask
+from bench.m3.prep import make
+
+a = make(4,8,True)
+x,wq,wk,pos,table,slots,k_pool,v_pool,hq,gate,eps,shift,rnd,ks,vs = a
+qg,k,v = x.split((4096,256,256),dim=-1)           # 各行保留原投影行跨度
+q_out = x.new_empty(4,8,256)
+gate_out = torch.empty_like(q_out)
+mask = mrope_axis_mask((16,8,8),interleaved=False)
+write = get_ops().fused_qk_rmsnorm_mrope_paged_kv_quant_append_out
+write(qg,wq,wk,pos,table,slots,k_pool,v_pool,q_out,gate_out,
+      hq,gate,eps,shift,rnd,ks,vs,mask,k,v)
+```
+
+传整个 x 时省略末尾 k、v。分离时两者必须同时提供，形状 [T,Hkv×D]，各自的行跨度独立，列连续。输出为连续、16 B 对齐的 [T,Hq,D]，无 Gate 时传 [T,0,D]。写回调用返回 None。常规接口去掉 q_out、gate_out 参数并返回二者。表的可用类型为 FP32、BF16、FP16。三轴掩码以每个频率两位编码，默认 (11,11,10) 交错。连续模式按段取轴，交错模式按 SGLang 的 H/W 槽覆盖时间轴。位置、槽位和缓存要求见第 4 节。调用者须保证所有有效写入槽互异。
+
+### 5.3 复测顺序
+
+```bash
+bash scripts/check_m3_layout.sh
+bash scripts/check_gpu.sh all
+mkdir -p runs
+run=$(mktemp -d runs/m3.XXXXXX)
+python3 tests/m3_check.py ablation --out "$run/ablation.json"
+bash scripts/sanitize_m3.sh "$run/san"
+python3 bench/m3/run.py decode --out "$run/decode.jsonl"
+python3 bench/m3/run.py prep --out "$run/prep.jsonl"
+bash scripts/profile_m3.sh decode v2 "$run/v2_bf.csv"
+bash scripts/profile_m3.sh decode v2 "$run/v2_fp.csv" --fp8
+bash scripts/profile_m3.sh prep strong "$run/strong.csv" --fp8
+```
+
+测外部实现需要设备上可导入 FlashInfer、SGLang 与 sgl_kernel。先用 `--mode smoke` 检查适配，另加 `--mode learn` 可运行[教学矩阵](NAIVE.md)。矩阵默认轮换 12 轮。输出 JSONL 首行是环境，随后每行包含一个形状以及各实现的精度、冷缓存与 32 层图循环样本。检查每项的 status，任何 unsupported、precision 或 error 都不能计作跑赢该后端。
