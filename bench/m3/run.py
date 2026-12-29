@@ -65,7 +65,7 @@ def point(kind,shape,buf,rounds,*,tags=None,profiling=False):
     ref = decode.reference(a) if fd else reference(*a)
     results,plans,keep = {},{},[]
     if tags is None:
-        tags = ["v0","v1","v2","xqa","tc","fi","triton"] if fd else ["v0","v1","strong","native"]
+        tags = ["v0","v1","v2","xqa","tc","fi","triton"] if fd else ["v0","v1","strong","native","native32"]
         if fd and shape[-1]>1:
             tags.extend(["v2loop","prefill"])
     print(kind,shape,flush=True)

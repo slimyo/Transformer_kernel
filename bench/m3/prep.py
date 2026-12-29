@@ -49,14 +49,17 @@ def bind(tag,a):
             return qo.view(n,hq,d),g
         return strong
     # (3) 分离算子遵循 MRotaryEmbedding.forward_triton 的参数顺序。拆头、连续化留在窗口内。
-    assert tag=="native"
+    assert tag in ("native","native32")
+    # 固定同一批 BF16 角度值，只在 plan 时扩展存储。官方旋转核以表类型计算乘积。
+    # 原生 BF16 必须原样保留，单独列出扩展表能否满足 FP8 写回逐字节判定。
+    trig = table if tag=="native" else table.float()
     from sgl_kernel import gemma_rmsnorm
     from sglang.kernels.ops.attention.rotary_triton import triton_mrope_fused
     def native():
         qi,g = qg.view(n,hq,2*d).chunk(2,dim=-1)
         qo = gemma_rmsnorm(qi.contiguous().view(-1,d),wq,eps).view(n,-1)
         ko = gemma_rmsnorm(ki.contiguous().view(-1,d),wk,eps).view(n,-1)
-        triton_mrope_fused(qo,ko,table,pos,[11,11,10],d,64,True,False,True,axis)
+        triton_mrope_fused(qo,ko,trig,pos,[11,11,10],d,64,True,False,True,axis)
         append(ko)
         return qo.view(n,hq,d),g.contiguous()
     return native

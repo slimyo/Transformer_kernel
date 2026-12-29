@@ -17,7 +17,7 @@ RAW = ROOT/"records/m3"
 FD = ROOT/"records/flashdecoding/m3"
 OP = ROOT/"records/fused_ops/m3"
 FD_NAMES = ["v0","v1","v2","xqa","tc","fi","triton"]
-PREP_NAMES = ["v0","v1","strong","native"]
+PREP_NAMES = ["v0","v1","strong","native","native32"]
 WINDOWS = ("cold","graph")
 MARK = "## M3 · 同输入复测"
 
@@ -81,7 +81,7 @@ def matrix(folder,fd,learn=False):
                     if r["status"]=="unsupported":
                         require(fd and key[4]==1 and name in ("xqa","v0") and r["reason"],"unsupported")
                     else:
-                        require(name in ("xqa","fi","tc","triton","native","strong","prefill") and
+                        require(name in ("xqa","fi","tc","triton","native","native32","strong","prefill") and
                                 r["status"] in ("precision","error") and (r.get("reason") or
                                 r.get("pre",{}).get("passed") is False),("unexplained failure",key,name))
             rows[key] = results
@@ -278,7 +278,7 @@ def render():
     doc += display(fd,FD_NAMES+["v2loop","prefill"])
     doc += ["## 前处理全矩阵","","T 行 BF16 交错投影，D256、旋转 64 列、三轴位置，Gate 直通。"
             "v0 预先将 BF16 表值无损扩为 FP32，v1 调用预分配接口。strong 为 SGLang Triton 融合加独立 CUDA 追加。"
-            "native 为 Gemma RMSNorm 和 MRotaryEmbedding 使用的 Triton 旋转，再用相同的追加核。"
+            "native 为 Gemma RMSNorm 和 MRotaryEmbedding 使用的 Triton 旋转，再用相同的追加核。native32 使用同一组 BF16 角度值，在计时前无损扩展成 FP32 表。"
             "两个基线的写页核来自本项目，均执行真实槽位寻址和必要的 FP8 量化。",""]
     doc += display(op,PREP_NAMES)
     doc += ["## 教学对照","","仅使用本轮重实现的原始核，旧 E01 数字见[历史记录](DECODE_RESULTS.md)。",""]
