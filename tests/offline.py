@@ -134,6 +134,8 @@ def check_records():
     assert (root/"doc/M1.md").read_text() == text
     for op,table in v0.evolution_tables(text):
         history=(root/"src"/op/"EVOLUTION.md").read_text()
+        if op in ("flashdecoding","fused_ops"):
+            history=history.split("## v1_",1)[0].rstrip()+"\n"
         if op=="flashattention":
             history=history.split("## v1_kv_pipe_reg_diet",1)[0].rstrip()+"\n"
         assert history.endswith(table),op
