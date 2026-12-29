@@ -1,0 +1,44 @@
+ptxas info    : Compiling entry function '_ZN5fa_v110flash_gradILb0ELb0ELb0EEEvNS_6InputsENS_4GradENSt11conditionalIXT_ENS_6NoMapsENS_4MapsEE4typeE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v110flash_gradILb0ELb0ELb0EEEvNS_6InputsENS_4GradENSt11conditionalIXT_ENS_6NoMapsENS_4MapsEE4typeE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 180 registers, used 1 barriers, 32768 bytes smem
+ptxas info    : Compiling entry function '_ZN5fa_v110flash_gradILb0ELb0ELb1EEEvNS_6InputsENS_4GradENSt11conditionalIXT_ENS_6NoMapsENS_4MapsEE4typeE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v110flash_gradILb0ELb0ELb1EEEvNS_6InputsENS_4GradENSt11conditionalIXT_ENS_6NoMapsENS_4MapsEE4typeE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 173 registers, used 1 barriers, 32768 bytes smem
+ptxas info    : Compiling entry function '_ZN5fa_v110flash_gradILb1ELb0ELb0EEEvNS_6InputsENS_4GradENSt11conditionalIXT_ENS_6NoMapsENS_4MapsEE4typeE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v110flash_gradILb1ELb0ELb0EEEvNS_6InputsENS_4GradENSt11conditionalIXT_ENS_6NoMapsENS_4MapsEE4typeE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 234 registers, used 1 barriers, 32768 bytes smem
+ptxas info    : Compiling entry function '_ZN5fa_v110flash_gradILb1ELb0ELb1EEEvNS_6InputsENS_4GradENSt11conditionalIXT_ENS_6NoMapsENS_4MapsEE4typeE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v110flash_gradILb1ELb0ELb1EEEvNS_6InputsENS_4GradENSt11conditionalIXT_ENS_6NoMapsENS_4MapsEE4typeE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 228 registers, used 1 barriers, 32768 bytes smem
+ptxas info    : Compiling entry function '_ZN5fa_v110flash_gradILb1ELb1ELb0EEEvNS_6InputsENS_4GradENSt11conditionalIXT_ENS_6NoMapsENS_4MapsEE4typeE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v110flash_gradILb1ELb1ELb0EEEvNS_6InputsENS_4GradENSt11conditionalIXT_ENS_6NoMapsENS_4MapsEE4typeE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 229 registers, used 1 barriers, 49152 bytes smem
+ptxas info    : Compiling entry function '_ZN5fa_v110flash_gradILb1ELb1ELb1EEEvNS_6InputsENS_4GradENSt11conditionalIXT_ENS_6NoMapsENS_4MapsEE4typeE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v110flash_gradILb1ELb1ELb1EEEvNS_6InputsENS_4GradENSt11conditionalIXT_ENS_6NoMapsENS_4MapsEE4typeE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 229 registers, used 1 barriers, 49152 bytes smem
+ptxas info    : Compiling entry function '_ZN5fa_v120flash_bwd_preprocessILb0EEEvNS_6InputsENS_4GradE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v120flash_bwd_preprocessILb0EEEvNS_6InputsENS_4GradE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 16 registers, used 0 barriers
+ptxas info    : Compiling entry function '_ZN5fa_v120flash_bwd_preprocessILb1EEEvNS_6InputsENS_4GradE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v120flash_bwd_preprocessILb1EEEvNS_6InputsENS_4GradE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 18 registers, used 0 barriers
+ptxas info    : Compiling entry function '_ZN5fa_v121flash_bwd_postprocessENS_6InputsENS_4GradE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v121flash_bwd_postprocessENS_6InputsENS_4GradE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 22 registers, used 0 barriers
+ptxas info    : Compiling entry function '_ZN5fa_v19flash_fwdILb0EEEvNS_6InputsE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v19flash_fwdILb0EEEvNS_6InputsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 147 registers, used 1 barriers, 32768 bytes smem
+ptxas info    : Compiling entry function '_ZN5fa_v19flash_fwdILb1EEEvNS_6InputsE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v19flash_fwdILb1EEEvNS_6InputsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 150 registers, used 1 barriers, 32768 bytes smem

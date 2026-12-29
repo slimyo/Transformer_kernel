@@ -1,0 +1,129 @@
+2026-12-29T16:28:16+08:00
+gpu_uuid, pid, used_gpu_memory [MiB]
+GPU-9e861f4a-82e9-35bd-6c67-d1e681181c51, 1295120, 6190 MiB
+GPU-cafa3f78-27f5-9191-5625-a2f355a96d77, 1295123, 6190 MiB
+2026-12-29T16:54:48+08:00 reserved p1_probe contexts card0=0 card1=0
+2026-12-29T16:54:50+08:00 p1_probe card=1 contexts=0
+2026-12-29T16:54:50+08:00 p1/smoke card=1 contexts=0
+2026-12-29T16:54:53+08:00 p1_probe released card=1 contexts=0
+2026-12-29T16:55:43+08:00 reserved p1_trainprobe contexts card0=0 card1=0
+2026-12-29T16:55:45+08:00 p1_trainprobe card=1 contexts=0
+2026-12-29T16:55:45+08:00 p1/quick card=1 contexts=0
+2026-12-29T16:55:48+08:00 p1/v1_split card=1 contexts=0
+2026-12-29T16:55:54+08:00 p1/v1_fused card=1 contexts=0
+2026-12-29T16:56:00+08:00 p1/v2_split card=1 contexts=0
+2026-12-29T16:56:07+08:00 p1/v2_fused card=1 contexts=0
+2026-12-29T16:56:14+08:00 p1_trainprobe released card=1 contexts=0
+2026-12-29T16:56:24+08:00 reserved probe2 contexts card0=0 card1=0
+2026-12-29T16:56:26+08:00 probe2 card=1 contexts=0
+2026-12-29T16:56:28+08:00 probe2 released card=1 contexts=0
+2026-12-29T16:56:45+08:00 reserved test15 contexts card0=0 card1=0
+2026-12-29T16:56:47+08:00 test15 card=1 contexts=0
+2026-12-29T16:56:51+08:00 test15 released card=1 contexts=0
+2026-12-29T16:56:51+08:00 reserved gqa15 contexts card0=0 card1=0
+2026-12-29T16:56:53+08:00 gqa15 card=1 contexts=0
+2026-12-29T16:56:57+08:00 gqa15 released card=1 contexts=0
+2026-12-29T16:57:19+08:00 reserved gqa15b contexts card0=0 card1=0
+2026-12-29T16:57:21+08:00 gqa15b card=1 contexts=0
+2026-12-29T16:57:27+08:00 gqa15b released card=1 contexts=0
+2026-12-29T16:57:27+08:00 reserved fi15 contexts card0=0 card1=0
+2026-12-29T16:57:29+08:00 fi15 card=1 contexts=0
+2026-12-29T16:58:26+08:00 fi15 released card=1 contexts=0
+2026-12-29T16:58:27+08:00 reserved e16p contexts card0=0 card1=0
+2026-12-29T16:58:29+08:00 e16p card=1 contexts=0
+2026-12-29T16:58:32+08:00 e16p/v1_split card=1 contexts=0
+2026-12-29T16:58:38+08:00 e16p/v2_split card=1 contexts=0
+2026-12-29T16:58:45+08:00 e16p released card=1 contexts=0
+2026-12-29T16:59:00+08:00 reserved source16 contexts card0=0 card1=0
+2026-12-29T16:59:02+08:00 source16 card=1 contexts=0
+2026-12-29T16:59:09+08:00 source16 released card=1 contexts=0
+2026-12-29T17:00:08+08:00 reserved e16san contexts card0=0 card1=0
+2026-12-29T17:00:10+08:00 e16san card=1 contexts=0
+2026-12-29T17:00:10+08:00 e16p/sanitizer card=1 contexts=0
+2026-12-29T17:00:24+08:00 e16san released card=1 contexts=0
+2026-12-29T17:00:38+08:00 reserved e17p contexts card0=0 card1=0
+2026-12-29T17:00:41+08:00 e17p card=1 contexts=0
+2026-12-29T17:00:43+08:00 e17p/v1_split card=1 contexts=0
+2026-12-29T17:00:59+08:00 e17p released card=1 contexts=1
+2026-12-29T17:13:53+08:00 short e18p contexts card0=1 card1=0
+2026-12-29T17:13:55+08:00 e18p card=1 contexts=1
+2026-12-29T17:26:58+08:00 short e18p_d contexts card0=1 card1=1
+2026-12-29T17:27:23+08:00 short e18p_e contexts card0=1 card1=1
+2026-12-29T17:27:37+08:00 short e18p_f contexts card0=1 card1=0
+2026-12-29T17:27:39+08:00 e18p_f card=1 contexts=0
+2026-12-29T17:27:39+08:00 e18p_f/smoke card=1 contexts=0
+2026-12-29T17:27:41+08:00 e18p_f/quick card=1 contexts=0
+2026-12-29T17:27:49+08:00 e18p_f released card=1 contexts=0
+2026-12-29T17:28:02+08:00 short e18a contexts card0=2 card1=2
+2026-12-29T17:28:34+08:00 short e18p_g contexts card0=1 card1=0
+2026-12-29T17:28:37+08:00 e18p_g card=1 contexts=0
+2026-12-29T17:28:37+08:00 e18p_g/smoke card=1 contexts=0
+2026-12-29T17:28:39+08:00 e18p_g/quick card=1 contexts=0
+2026-12-29T17:28:41+08:00 e18p_g/v1_split card=1 contexts=0
+2026-12-29T17:28:48+08:00 e18p_g/v2_split card=1 contexts=0
+2026-12-29T17:28:55+08:00 e18p_g/sanitizer card=1 contexts=0
+2026-12-29T17:29:09+08:00 e18p_g released card=1 contexts=0
+2026-12-29T17:31:20+08:00 short final_profiles contexts card0=1 card1=0
+2026-12-29T17:31:22+08:00 final_profiles card=1 contexts=0
+2026-12-29T17:31:22+08:00 final/v1_split card=1 contexts=0
+2026-12-29T17:31:29+08:00 final/v1_fused card=1 contexts=0
+2026-12-29T17:31:35+08:00 final/v2_split card=1 contexts=0
+2026-12-29T17:31:41+08:00 final/v2_fused card=1 contexts=0
+2026-12-29T17:31:48+08:00 final/gqa card=1 contexts=0
+2026-12-29T17:31:53+08:00 final_profiles released card=1 contexts=0
+2026-12-29T17:31:53+08:00 short final_tests contexts card0=1 card1=0
+2026-12-29T17:31:56+08:00 final_tests card=1 contexts=0
+2026-12-29T17:31:56+08:00 final/checks card=1 contexts=0
+2026-12-29T17:32:30+08:00 final/dsl card=1 contexts=0
+2026-12-29T17:32:38+08:00 final/correctness card=1 contexts=0
+2026-12-29T17:32:42+08:00 final_tests released card=1 contexts=0
+2026-12-29T17:32:42+08:00 short final_san contexts card0=1 card1=0
+2026-12-29T17:32:44+08:00 final_san card=1 contexts=0
+2026-12-29T17:32:44+08:00 final/sanitizer card=1 contexts=0
+2026-12-29T17:32:58+08:00 final_san released card=1 contexts=0
+2026-12-29T17:33:05+08:00 short pc18 contexts card0=1 card1=0
+2026-12-29T17:33:07+08:00 pc18 card=1 contexts=0
+2026-12-29T17:33:14+08:00 pc18 released card=1 contexts=0
+2026-12-29T17:34:11+08:00 short e19_profiles contexts card0=1 card1=0
+2026-12-29T17:34:13+08:00 e19_profiles card=1 contexts=0
+2026-12-29T17:34:13+08:00 e19/v1_split card=1 contexts=0
+2026-12-29T17:34:20+08:00 e19/v1_fused card=1 contexts=0
+2026-12-29T17:34:26+08:00 e19/v2_split card=1 contexts=0
+2026-12-29T17:34:33+08:00 e19/v2_fused card=1 contexts=0
+2026-12-29T17:34:40+08:00 e19/gqa card=1 contexts=0
+2026-12-29T17:34:46+08:00 e19_profiles released card=1 contexts=0
+2026-12-29T17:34:46+08:00 short e19_san contexts card0=1 card1=0
+2026-12-29T17:34:48+08:00 e19_san card=1 contexts=0
+2026-12-29T17:34:48+08:00 e19/sanitizer card=1 contexts=0
+2026-12-29T17:35:03+08:00 e19_san released card=1 contexts=0
+2026-12-29T17:35:03+08:00 short e19_tests contexts card0=1 card1=0
+2026-12-29T17:35:05+08:00 e19_tests card=1 contexts=0
+2026-12-29T17:35:05+08:00 e19/checks card=1 contexts=0
+2026-12-29T17:35:43+08:00 e19/dsl card=1 contexts=0
+2026-12-29T17:35:52+08:00 e19/correctness card=1 contexts=0
+2026-12-29T17:35:55+08:00 e19_tests released card=1 contexts=0
+2026-12-29T17:36:02+08:00 short e19_train0 contexts card0=1 card1=0
+2026-12-29T17:36:04+08:00 e19_train0 card=1 contexts=0
+2026-12-29T17:36:04+08:00 e19/train_0 card=1 contexts=0
+2026-12-29T17:36:18+08:00 e19_train0 released card=1 contexts=0
+2026-12-29T17:36:18+08:00 short e19_train1 contexts card0=1 card1=0
+2026-12-29T17:36:20+08:00 e19_train1 card=1 contexts=0
+2026-12-29T17:36:20+08:00 e19/train_1 card=1 contexts=0
+2026-12-29T17:36:35+08:00 e19_train1 released card=1 contexts=0
+2026-12-29T17:36:35+08:00 short e19_train2 contexts card0=1 card1=0
+2026-12-29T17:36:37+08:00 e19_train2 card=1 contexts=0
+2026-12-29T17:36:37+08:00 e19/train_2 card=1 contexts=0
+2026-12-29T17:36:51+08:00 e19_train2 released card=1 contexts=0
+2026-12-29T17:36:51+08:00 short e19_prefill0 contexts card0=1 card1=0
+2026-12-29T17:36:53+08:00 e19_prefill0 card=1 contexts=0
+2026-12-29T17:36:53+08:00 e19/prefill_0 card=1 contexts=0
+2026-12-29T17:39:42+08:00 e19_prefill0 released card=1 contexts=0
+2026-12-29T17:39:42+08:00 short e19_prefill1 contexts card0=1 card1=0
+2026-12-29T17:39:44+08:00 e19_prefill1 card=1 contexts=0
+2026-12-29T17:39:44+08:00 e19/prefill_1 card=1 contexts=0
+2026-12-29T17:40:42+08:00 e19_prefill1 released card=1 contexts=0
+2026-12-29T17:40:42+08:00 short e19_prefill2 contexts card0=2 card1=0
+2026-12-29T17:40:44+08:00 e19_prefill2 card=1 contexts=0
+2026-12-29T17:40:45+08:00 e19/prefill_2 card=1 contexts=0
+2026-12-29T17:41:43+08:00 e19_prefill2 released card=1 contexts=0
+2026-12-29T17:41:50+08:00 short fat19 contexts card0=0 card1=0

@@ -1,0 +1,20 @@
+[
+  {
+    "role": "measured",
+    "library": "28e581ba88bae7a56d2ae4cf821b66f0f0f3ecd305cd78e150811c7c6e27cd36",
+    "sm120_sass": "d5c4586aee1526998e230025f198e7c2f45fe0bbf455e0e55527f9f89848f0c6",
+    "without_identifiers": "db1ca52c4c7d644a1eddfda2f26b1bddac3803457dd699d71d84a542f43e36e8"
+  },
+  {
+    "role": "annotated",
+    "library": "b7bb29d383ddbcb14e72e1b3a070679265ee207a59c38eeaa0ed1072bb140106",
+    "sm120_sass": "d5c4586aee1526998e230025f198e7c2f45fe0bbf455e0e55527f9f89848f0c6",
+    "without_identifiers": "db1ca52c4c7d644a1eddfda2f26b1bddac3803457dd699d71d84a542f43e36e8"
+  },
+  {
+    "role": "multi_arch",
+    "library": "4b03f9c23e49cce4422aa9ec5e601e396f28e06e307cb55c6da20225770c2561",
+    "sm120_sass": "259ed2b9ba6ab9aa2705a1bc084e33342c212c3d59682e1800eabe7f950f158f",
+    "without_identifiers": "db1ca52c4c7d644a1eddfda2f26b1bddac3803457dd699d71d84a542f43e36e8"
+  }
+]

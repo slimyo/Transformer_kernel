@@ -1,3 +1,6 @@
+// [M2 5070 Ti] 小网格首尾配对与分段归并，GQA 按 stride 直读。 B1 4K 因果 BF16 D64，v1 → v2。
+// [M2 5070 Ti] 前向 77.456 → 53.680 μs，融合前反向 273.952 → 205.344 μs，耗时降幅 +25.04%。
+// [M2 5070 Ti] dKV 寄存器 228 → 229，dQ long scoreboard 1.7% → 0.86%，本版 local 读写均 0。否决 D256 完全展开，插入 warp 同步仍 spill。 D256 16/2 4K 前向 1991.728 μs。 详见 ../../EVOLUTION.md。
 // v2 D64 BF16 因果小网格。v1 沿单轴独占所有扫描，v2 给对称的两行块分配 P 个 CTA。
 // dQ 看前缀，dKV 看后缀，融合版仍然仅三次发射。开销与反例见 ../../EVOLUTION.md。
 #include "schedule.cuh"

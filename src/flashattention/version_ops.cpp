@@ -1,5 +1,7 @@
 // 训练 ABI 与 v0 一致，3D BF16 D64 左上对齐。扩展前向见 prefill()。
 // 注册独立 v1/v2 schema，同一进程可同时持有三套路由。版本基准见 EVOLUTION.md。
+// [M2 5070 Ti] B1 4K 因果 BF16 D64，v0 → v1 → v2 融合前反向 387.440 → 273.952 → 205.344 μs。
+// dQ 长等待 7.70% → 1.70% → 0.86%。TMA 单线程等待降低此比例，但核时间略升，详见 EVOLUTION.md。
 #include <ATen/ATen.h>
 #include <ATen/MemoryOverlap.h>
 #include <ATen/cuda/CUDAContext.h>
@@ -17,6 +19,7 @@ using Triple=std::tuple<T,T,T>;
 
 BF* ptr(const T& x) { return static_cast<BF*>(x.data_ptr()); }
 bool aligned(const T& x) { return reinterpret_cast<uintptr_t>(x.data_ptr())%16==0; }
+// 只有 3D 训练入口允许整理。连续视图也可能带非零 storage_offset，须再检查首地址。
 T prepare(const T& x) {
     if (x.is_contiguous() && aligned(x)) return x;
     return x.clone(at::MemoryFormat::Contiguous);

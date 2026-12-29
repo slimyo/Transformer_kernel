@@ -1,3 +1,6 @@
+// [M2 5070 Ti] 小网格首尾配对与分段归并，GQA 按 stride 直读。 B1 4K 因果 BF16 D64，v1 → v2。
+// [M2 5070 Ti] 前向 77.456 → 53.680 μs，融合前反向 273.952 → 205.344 μs，耗时降幅 +25.04%。
+// [M2 5070 Ti] dKV 寄存器 228 → 229，dQ long scoreboard 1.7% → 0.86%，本版 local 读写均 0。否决 D256 完全展开，插入 warp 同步仍 spill。 D256 16/2 4K 前向 1991.728 μs。 详见 ../../EVOLUTION.md。
 // v2 原生 GQA 前向。BF16/FP16 Q[B,Nq,Hq,D]，K/V[B,Nk,Hkv,D] 或前缀和打包的 [T,H,D]。
 // D=64/128/256，O 与 Q 同型，FP32 L2=log2(sum(exp(score)))。矩形默认右下对齐。
 // 相比 v1，Q 驻留共享内存，每个 k16 单独读。D256 静态 O 分片占 128 个 FP32，
@@ -26,6 +29,7 @@ DEV void stage_wide(T const* src, int64_t stride, int rows, Tile s) {
 template<class T, class Q, class K, class Acc>
 DEV void qk(Q q,K k,Acc& acc) {
     auto mma=MMA<T>{}.get_slice(threadIdx.x);
+    // 这里形状中的 D 指当前视图宽度。D256 子块传入 32 或 64 列，尾轴只有 2 或 4 步。
     auto rq=mma.partition_fragment_A(q);         // ((2,2,2),1,D/16)
     auto rk=mma.partition_fragment_B(k);         // ((2,2),4,D/16)
     auto qa=make_tiled_copy_A(Copy_Atom<SM75_U32x4_LDSM_N,T>{},MMA<T>{});
@@ -54,6 +58,7 @@ DEV void pv(V v,P const& prob,Acc& acc) {
     auto thr=load.get_slice(threadIdx.x);
     auto src=thr.partition_S(vt);
     auto dst=thr.retile_D(rv);                   // (4,D/8,2)，ldmatrix.x2.trans
+    // C 的槽 e+2h+4n 不动。把 n 拆成 kh+2kb，让 kh 进入 A 的第一个嵌套 mode。
     auto l=logical_divide(prob.layout(),make_tile(_,_,_2{}));
     auto a=make_layout(make_layout(get<0,0>(l),get<0,1>(l),get<2,0>(l)),get<1>(l),get<2,1>(l));
     auto rp=make_tensor<T>(shape(a));            // ((2,2,2),1,2)，n8=kh+2*kb

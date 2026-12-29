@@ -14,7 +14,7 @@
 
 ## 统一构建与版本选择
 
-M1 的 CUDA 核共用一份 `libflash_cute.so`。实测环境为 Linux、RTX 5070 Ti、Python 3.11、PyTorch 2.14.1+cu130、NVCC 13.0.88、CUTLASS 4.5.0、CMake 3.31.6。对拍 DSL 时另需 nvidia-cutlass-dsl，本次为 4.8.0。E06 的 FA 历史采样使用 NVCC 12.8，编译资源与本轮有区别。
+三版 FlashAttention、分页解码和注意力前处理共用一份 `libflash_cute.so`。实测环境为 Linux、RTX 5070 Ti、Python 3.11、PyTorch 2.14.1+cu130、NVCC 13.0.88、CUTLASS 4.5.0、CMake 3.31.6。对拍 DSL 时另需 nvidia-cutlass-dsl，本次为 4.8.0。E06 的 FA 历史采样使用 NVCC 12.8，编译资源与本轮有区别。
 
 ```bash
 # 激活装有 PyTorch 的环境后，先运行 nvidia-smi 确认可用卡。
@@ -41,11 +41,11 @@ python3 -m pip wheel --no-build-isolation --no-deps -w runs/wheels .
 import torch
 import transformer_kernel as tk
 
-ops = tk.get_ops(version="v0")       # 不传版本也使用 v0
+ops = tk.get_ops(version="v2")       # v0、v1、v2 同一进程可并存
 q,k,v,go = [torch.randn(2,97,64,device="cuda",dtype=torch.bfloat16) for _ in range(4)]
 o,l2 = ops.flash_fwd(q,k,v,True)
 dq,dk,dv = ops.flash_bwd(q,k,v,o,l2,go,True,True)
-print(torch.ops.transformer_kernel.flash_fwd.default._schema)
+print(ops.flash_fwd.default._schema)
 print(torch.ops.cute_flashdecoding.paged_decode_fwd.default._schema)
 print(torch.ops.transformer_kernel.fused_qk_rmsnorm_mrope_paged_kv_quant_append.default._schema)
 ```
@@ -92,7 +92,7 @@ PY
 | 接入外部实现 | `set_backward_impl(fn)` 要求接收 L2 和 need，`use_reference_bwd(fn)` 会将 L2 转成自然对数 LSE 再调用参考 |
 | 流与构建 | 使用 Q 所在设备的 PyTorch 当前流。跨流复用缓冲要安排依赖和生存期。默认加载 `build/libflash_cute.so`，可在导入前用 `FLASH_CUTE_LIB` 指定另一路径 |
 
-### 2.1 配置与限制
+### 2.1 v0 的配置与限制
 
 ```python
 from src.flashattention import flash_cute as fa
@@ -106,9 +106,9 @@ fa.set_fwd_config()   # 恢复默认，已经建立的 runner 不受影响
 - `smem_slack` 允许 0..1024 B，默认 1024。`use_swizzle=False` 只预编译了 64×64。C++ 始终保留安全谓词与零填充，关闭 `use_pred` 或 `zero_fill` 会报错。反向固定 64×64。
 - [DSL](../src/flashattention/dsl/) 仍保留 JIT 构造和独立消融脚本。C++ 复用它的 Python 输入整理与 torch 参考函数，常规运行不需要安装 CuTe DSL。
 
-### 2.2 验证范围
+### 2.2 E06 验证范围
 
-[数值检查](../tests/flash_check.py) 对 32 组形状、掩码和幅值组合比较 O、L2 与三个梯度，另外检查五类非法输入、非默认流、FP32 自动求导。[接口检查](../tests/flash_api.py) 覆盖 22 组前向配置与掩码、非连续和未对齐视图、runner 复用、两条反向的全部 need 组合。可选 DSL 交叉检查在 B=2、197×259 上切换两种掩码和两种反向。三路驱动另测两条反向和完整八点矩阵，见[本轮复测](VALIDATION.md)。
+[数值检查](../tests/flash_check.py) 对 32 组形状、掩码和幅值组合比较 O、L2 与三个梯度，另外检查五类非法输入、非默认流、FP32 自动求导。[接口检查](../tests/flash_api.py) 覆盖 22 组前向配置与掩码、非连续和未对齐视图、runner 复用、两条反向的全部 need 组合。可选 DSL 交叉检查在 B=2、197×259 上切换两种掩码和两种反向。三路驱动另测两条反向和完整八点矩阵，见[E06 复测](VALIDATION.md)。
 
 复测还从 DSL 目录运行原有四套测试。完成 C++ 编译后，额外运行这些脚本需要 CuTe DSL 环境。
 
@@ -137,6 +137,68 @@ cp -r tests/fixtures/20261227/. "$work/"
 ( cd "$work" && unset FLASH_CUTE_LIB && bash scripts/build.sh && python3 -B bench/flashattention.py --dsl --out baseline.json )
 ```
 
+
+### 2.4 v2 GQA 与变长前向
+
+`get_ops()` 和 `set_version()` 默认选择 v2。版本选择只影响 FlashAttention。v0 保留原始训练核与配置扫描，v1 使用编译期选择的 K/V 流水和三次发射的融合反向，v2 在小因果网格分摊扫描，并增加 GQA 推理入口。已建立的训练计算图和 runner 保持创建时的版本。调用 `set_fwd_config(**kw)` 传入历史 tile 扫描参数时，显式使用 v0 的 Config 前向，清空参数后回到所选版本。v1、v2 手动反向有任意需求时一次计算三份梯度，`need` 决定返回哪些。
+
+```python
+import torch
+from transformer_kernel import get_ops
+from src.flashattention import flash_cute as fa
+
+fa.set_version("v2")
+def heads(n,h):
+    return torch.randn(2,h,n,256,device="cuda",dtype=torch.bfloat16).transpose(1,2)
+
+# chunked prefill，右下对齐。第 0 行可见 0..128。
+q,k,v = heads(64,16), heads(192,2), heads(192,2)
+o,z = fa.flash_prefill(q,k,v,causal=True)
+assert o.shape == q.shape and z.shape == q.shape[:-1]
+
+# 两个独立样本，packed 形状为 [T,H,D]。
+q,k,v = heads(128,8)[0], heads(192,1)[0], heads(192,1)[0]
+cq = torch.tensor([0,32,128],device="cuda",dtype=torch.int32)
+ck = torch.tensor([0,64,192],device="cuda",dtype=torch.int32)
+o,z = get_ops().flash_fwd(q,k,v,True,cu_seqlens_q=cq,cu_seqlens_k=ck,
+                          max_seqlen_q=96,max_seqlen_k=128)
+```
+
+- 通过 `flash_prefill` 或 `get_ops("v2").flash_fwd` 调用宽头推理。支持 BF16 和 FP16，D 为 64、128 或 256。4D 使用 [B,N,H,D]，Hq 须为 Hkv 的整数倍，物理 KV 头为 `hq // (Hq // Hkv)`。末维步长 1，地址与实际参与寻址的外维跨度均按 16 B 对齐。核直接使用原始步长，输出为连续 O 和去掉 D 维的 FP32 L2。
+- 4D 与打包模式默认右下对齐，条件为 `j <= i + Nk - Nq`。`bottom_right=False` 选左上对齐。3D 无前缀和时仍为 [B,N,D]，默认左上。无可见 key 的行输出 0 和负无穷 L2。训练反向仅覆盖 3D BF16 D64 左上对齐。
+- 打包输入由调用方提供同设备、连续的 int32 前缀和，从 0 开始，单调不减，末项等于对应张量总 token 数。两组前缀和长度都是 B+1。最大长度为正且覆盖实际最长样本。允许批内样本长度为零，但两个打包张量本身均须非空。接口检查元数据，设备内检查边界，不在主机同步读取前缀和的值。无效前缀或过小的最大长度会导致输出未完整写入。
+
+### 2.5 M2 同输入复测
+
+[查看结果](M2.md) · [按版本定位源码与反例](../src/flashattention/EVOLUTION.md)
+
+训练基准为三版 C++ 各绑定同一层 autograd 封装，直接调用显式反向。使用 Python 默认的分块 torch 反向会得到不同的结果。4D / packed 只测推理前向。测试环境 FlashInfer 0.7.4，预填充的首次运行可能需要额外的 JIT 编译时间。
+
+在有空闲设备和计数器权限的环境执行。需提供 CuTe DSL、FlashInfer、Compute Sanitizer 和 Nsight Compute。使用同一份共享库，不要在三个独立进程之间重新编译。采样卡号按物理 GPU 编号填写，跨任务共享设备时先协调预约。
+
+```bash
+set -euo pipefail
+mkdir -p runs
+run=$(mktemp -d runs/fa.XXXXXXXX)
+bash scripts/check_layout.sh
+bash scripts/check_gpu.sh all
+python3 -B tests/flash_api.py --dsl
+python3 -B tests/attention_m2.py --out "$run/correctness.json"
+bash scripts/sanitize_m2.sh "$run/san"
+for mode in v1_split v1_fused v2_split v2_fused gqa
+do
+    bash scripts/profile_m2.sh "$mode" "$run/$mode.csv"
+done
+for mode in train prefill
+do
+    for trial in 0 1 2
+    do
+        python3 -B bench/attention_m2.py "$mode" --trial "$trial" --out "$run/${mode}_$trial.json"
+    done
+done
+```
+
+所有证据保留在指定的新目录。归档数据的离线复核运行 `bash scripts/offline.sh`，单独查看重算表格运行 `python3 -B scripts/m2_report.py`。
 
 ## 3 Paged GQA FlashDecoding
 

@@ -1,0 +1,27 @@
+[
+  {
+    "instruction": "@!P0  BRA 0x7ac40b7efaf0",
+    "previous": "LOP3.LUT R12, R13, R12, RZ, 0xfc, !PT",
+    "long_sb": 2
+  },
+  {
+    "instruction": "@!P0  BRA 0x7ac40b7efb20",
+    "previous": "SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R20+UR14], R17",
+    "long_sb": 29
+  },
+  {
+    "instruction": "BAR.SYNC.DEFER_BLOCKING 0x0",
+    "previous": "UIADD3 UR6, UR6, 0x1, URZ",
+    "long_sb": 13
+  },
+  {
+    "instruction": "@!P0  BRA 0x7ac40b7efaf0",
+    "previous": "SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR14], R17",
+    "long_sb": 94
+  },
+  {
+    "instruction": "@!P0  BRA 0x7ac40b7efb20",
+    "previous": "SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R20+UR14], R17",
+    "long_sb": 27
+  }
+]

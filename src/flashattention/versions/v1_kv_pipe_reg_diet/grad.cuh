@@ -1,4 +1,7 @@
 #pragma once
+// [M2 5070 Ti] 分组 K/V 和三次融合反向，替换运行期 Config。 B1 4K 因果 BF16 D64，v0 → v1。
+// [M2 5070 Ti] 前向 103.216 → 77.456 μs，融合前反向 387.440 → 273.952 μs，耗时降幅 +29.29%。
+// [M2 5070 Ti] dKV 寄存器 249 → 228，dQ long scoreboard 7.70% → 1.7%，本版 local 读写均 0。否决只把 dQ 缓冲扩到三组，等待未过门槛。 详见 ../../EVOLUTION.md。
 // D64 BF16 反向内循环。保留 FP32 的 L2、delta、dQacc 与 MMA 累加。
 // v0 同时保留 P 和 dP 的 64 个 FP32，v1 只给它们一份 32 槽的 acc。
 // v2 复用本文件，仅改变区间与归并。4K 资源和负例见 ../../EVOLUTION.md。
@@ -20,6 +23,7 @@ DEV void atomic_dq(Acc const& ds, Tile scratch, Tile sK, BF* pair_storage,
     mma_step(part,rDS,transpose_view(sK),LdBT{});
     // (2) 一对 8 KiB 的 Q、dO 槽正好容纳 64×64 FP32。bit[1:4) ^= bit[6:9)，
     // 同行的 float2 不拆开。先并入 1/sqrt(64)，从而取消最终单独的缩放发射。
+    // 逻辑 shape=(64,64)，stride=(64,1)。异或的输入位是行号低三位，地址单位为 FP32。
     auto layout=composition(Swizzle<3,1,5>{},Layout<Block<64>,Stride<_64,_1>>{});
     auto s=make_tensor(make_smem_ptr(reinterpret_cast<float*>(pair_storage)),layout);
     CUTE_UNROLL
@@ -57,6 +61,8 @@ DEV void grad_scan(Inputs a, Grad g, BF* sm, float* stats, int block,
     auto left=tile(0), right=tile(1);
     constexpr bool Tma=!KV && HasTma;
     Bulk bulk{reinterpret_cast<uint64_t*>(stats),sm};
+    // 共享块编号以 64×64 BF16 为单位。融合版必须保留 K/V 的两个槽供 atomic_dq 重读。
+    // 分离版可以在左操作数转入寄存器后复用槽 0、1，TMA 版让首个 K/V 先占槽 2、3。
     auto slot=[&](int j) {
         if constexpr (Tma) return 2*((j-first+1)&1);
         return (Fused ? 2 : 0)+2*(j&1);
@@ -105,6 +111,7 @@ DEV void grad_scan(Inputs a, Grad g, BF* sm, float* stats, int block,
     for (int j=first; j<last; ++j) {
         if constexpr (Tma) {
             bulk.wait(j-first+1);               // 等待当前 K/V 的全部字节
+            // 下一次发起传输前，所有消费者对待复用共享槽的普通读都要排在异步写之前。
             cuda::ptx::fence_proxy_async(cuda::ptx::space_shared);
         } else cp_async_wait<0>();             // 等本组矩阵与统计量
         __syncthreads();                        // 当前槽可见，旧槽和 float2 合并读均已完成

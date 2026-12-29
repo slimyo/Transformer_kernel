@@ -3,6 +3,8 @@
 D64 沿用 E06 的八点、种子、误差和 autograd 计时窗口。宽头只计前向，
 FlashInfer 先 plan，变长 SDPA 按样本发射。RTX 5070 Ti 实测与反例见 doc/M2.md。
 """
+# [M2 5070 Ti] B1 4K 因果 BF16 D64，v0 → v1 → v2 融合前反向 387.440 → 273.952 → 205.344 μs。
+# dQ 长等待 7.70% → 1.70% → 0.86%。TMA 单线程等待降低此比例，但核时间略升，详见 EVOLUTION.md。
 import argparse
 import hashlib
 import json

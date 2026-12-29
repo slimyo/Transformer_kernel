@@ -3,6 +3,8 @@
 FA 的 torch.ops 暴露显式前向和反向，训练自动求导仍用源码树 flash_attn_func。
 FD 复用 E06 的可写 out/partial_o/partial_lse。前处理只原位写两份 KV 池。
 """
+# [M2 5070 Ti] B1 4K 因果 BF16 D64，v0 → v1 → v2 融合前反向 387.440 → 273.952 → 205.344 μs。
+# dQ 长等待 7.70% → 1.70% → 0.86%。TMA 单线程等待降低此比例，但核时间略升，详见 EVOLUTION.md。
 import os
 from pathlib import Path
 from typing import NamedTuple

@@ -1,4 +1,7 @@
 #pragma once
+// [M2 5070 Ti] 小网格首尾配对与分段归并，GQA 按 stride 直读。 B1 4K 因果 BF16 D64，v1 → v2。
+// [M2 5070 Ti] 前向 77.456 → 53.680 μs，融合前反向 273.952 → 205.344 μs，耗时降幅 +25.04%。
+// [M2 5070 Ti] dKV 寄存器 228 → 229，dQ long scoreboard 1.7% → 0.86%，本版 local 读写均 0。否决 D256 完全展开，插入 warp 同步仍 spill。 D256 16/2 4K 前向 1991.728 μs。 详见 ../../EVOLUTION.md。
 // v2 共享布局，以 16 B 为最小交换单位。对每行中每个 64 列子块独立做 128 B swizzle。
 // v1 只处理 D64，v2 增加 128/256，不复制 KV 头。静态形状校验见 tests/paired_layout.cu。
 #include "../v0_e06_baseline/tiles.cuh"

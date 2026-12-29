@@ -1,0 +1,76 @@
+ptxas info    : Compiling entry function '_ZN5fa_v210merge_rowsEN5fa_v16InputsEPKf' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v210merge_rowsEN5fa_v16InputsEPKf
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 33 registers, used 0 barriers
+ptxas info    : Compiling entry function '_ZN5fa_v211merge_gradsILb0EEEvN5fa_v16InputsENS1_4GradEPKf' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v211merge_gradsILb0EEEvN5fa_v16InputsENS1_4GradEPKf
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 40 registers, used 0 barriers
+ptxas info    : Compiling entry function '_ZN5fa_v211merge_gradsILb1EEEvN5fa_v16InputsENS1_4GradEPKf' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v211merge_gradsILb1EEEvN5fa_v16InputsENS1_4GradEPKf
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 40 registers, used 0 barriers
+ptxas info    : Compiling entry function '_ZN5fa_v216flash_fwd_pairedEN5fa_v16InputsEPf' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v216flash_fwd_pairedEN5fa_v16InputsEPf
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 148 registers, used 1 barriers, 32768 bytes smem
+ptxas info    : Compiling entry function '_ZN5fa_v217flash_grad_pairedILb0ELb0EEEvN5fa_v16InputsENS1_4GradEPfNSt11conditionalIXT_ENS1_6NoMapsENS1_4MapsEE4typeE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v217flash_grad_pairedILb0ELb0EEEvN5fa_v16InputsENS1_4GradEPfNSt11conditionalIXT_ENS1_6NoMapsENS1_4MapsEE4typeE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 179 registers, used 1 barriers, 32768 bytes smem
+ptxas info    : Compiling entry function '_ZN5fa_v217flash_grad_pairedILb1ELb0EEEvN5fa_v16InputsENS1_4GradEPfNSt11conditionalIXT_ENS1_6NoMapsENS1_4MapsEE4typeE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v217flash_grad_pairedILb1ELb0EEEvN5fa_v16InputsENS1_4GradEPfNSt11conditionalIXT_ENS1_6NoMapsENS1_4MapsEE4typeE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 229 registers, used 1 barriers, 32768 bytes smem
+ptxas info    : Compiling entry function '_ZN5fa_v217flash_grad_pairedILb1ELb1EEEvN5fa_v16InputsENS1_4GradEPfNSt11conditionalIXT_ENS1_6NoMapsENS1_4MapsEE4typeE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v217flash_grad_pairedILb1ELb1EEEvN5fa_v16InputsENS1_4GradEPfNSt11conditionalIXT_ENS1_6NoMapsENS1_4MapsEE4typeE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 232 registers, used 1 barriers, 49152 bytes smem
+ptxas info    : Compiling entry function '_ZN5fa_v29flash_gqaIN7cutlass10bfloat16_tELi128ELb0EEEvNS_4WideE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v29flash_gqaIN7cutlass10bfloat16_tELi128ELb0EEEvNS_4WideE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 166 registers, used 1 barriers
+ptxas info    : Compiling entry function '_ZN5fa_v29flash_gqaIN7cutlass10bfloat16_tELi128ELb1EEEvNS_4WideE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v29flash_gqaIN7cutlass10bfloat16_tELi128ELb1EEEvNS_4WideE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 172 registers, used 1 barriers
+ptxas info    : Compiling entry function '_ZN5fa_v29flash_gqaIN7cutlass10bfloat16_tELi256ELb0EEEvNS_4WideE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v29flash_gqaIN7cutlass10bfloat16_tELi256ELb0EEEvNS_4WideE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 241 registers, used 1 barriers
+ptxas info    : Compiling entry function '_ZN5fa_v29flash_gqaIN7cutlass10bfloat16_tELi256ELb1EEEvNS_4WideE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v29flash_gqaIN7cutlass10bfloat16_tELi256ELb1EEEvNS_4WideE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 247 registers, used 1 barriers
+ptxas info    : Compiling entry function '_ZN5fa_v29flash_gqaIN7cutlass10bfloat16_tELi64ELb0EEEvNS_4WideE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v29flash_gqaIN7cutlass10bfloat16_tELi64ELb0EEEvNS_4WideE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 128 registers, used 1 barriers
+ptxas info    : Compiling entry function '_ZN5fa_v29flash_gqaIN7cutlass10bfloat16_tELi64ELb1EEEvNS_4WideE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v29flash_gqaIN7cutlass10bfloat16_tELi64ELb1EEEvNS_4WideE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 132 registers, used 1 barriers
+ptxas info    : Compiling entry function '_ZN5fa_v29flash_gqaIN7cutlass6half_tELi128ELb0EEEvNS_4WideE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v29flash_gqaIN7cutlass6half_tELi128ELb0EEEvNS_4WideE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 166 registers, used 1 barriers
+ptxas info    : Compiling entry function '_ZN5fa_v29flash_gqaIN7cutlass6half_tELi128ELb1EEEvNS_4WideE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v29flash_gqaIN7cutlass6half_tELi128ELb1EEEvNS_4WideE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 172 registers, used 1 barriers
+ptxas info    : Compiling entry function '_ZN5fa_v29flash_gqaIN7cutlass6half_tELi256ELb0EEEvNS_4WideE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v29flash_gqaIN7cutlass6half_tELi256ELb0EEEvNS_4WideE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 241 registers, used 1 barriers
+ptxas info    : Compiling entry function '_ZN5fa_v29flash_gqaIN7cutlass6half_tELi256ELb1EEEvNS_4WideE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v29flash_gqaIN7cutlass6half_tELi256ELb1EEEvNS_4WideE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 247 registers, used 1 barriers
+ptxas info    : Compiling entry function '_ZN5fa_v29flash_gqaIN7cutlass6half_tELi64ELb0EEEvNS_4WideE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v29flash_gqaIN7cutlass6half_tELi64ELb0EEEvNS_4WideE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 128 registers, used 1 barriers
+ptxas info    : Compiling entry function '_ZN5fa_v29flash_gqaIN7cutlass6half_tELi64ELb1EEEvNS_4WideE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v29flash_gqaIN7cutlass6half_tELi64ELb1EEEvNS_4WideE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 132 registers, used 1 barriers

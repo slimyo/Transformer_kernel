@@ -3,6 +3,8 @@
 不读核内的分段或布局。参考按 [Hkv, Q行×组内头, D] 做 bmm，FP32 logits 保留
 完整合法前缀，只分块 query。所有版本的速度和失败项见 src/flashattention/EVOLUTION.md。
 """
+# [M2 5070 Ti] B1 4K 因果 BF16 D64，v0 → v1 → v2 融合前反向 387.440 → 273.952 → 205.344 μs。
+# dQ 长等待 7.70% → 1.70% → 0.86%。TMA 单线程等待降低此比例，但核时间略升，详见 EVOLUTION.md。
 import argparse
 import itertools
 import json

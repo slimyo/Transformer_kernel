@@ -4,6 +4,8 @@ flash_fwd_cute 返回 O、L2。flash_attn_func 只返回 O，默认使用分块 
 use_cute_bwd() 选择 C++ 分离版，use_cute_bwd(fused=True) 选择融合版。
 两种 C++ 反向也可直接调用。所有发射使用 Q 所在设备的 PyTorch 当前流。
 """
+# [M2 5070 Ti] B1 4K 因果 BF16 D64，v0 → v1 → v2 融合前反向 387.440 → 273.952 → 205.344 μs。
+# dQ 长等待 7.70% → 1.70% → 0.86%。TMA 单线程等待降低此比例，但核时间略升，详见 EVOLUTION.md。
 import ctypes as c
 from functools import lru_cache, partial
 from contextvars import ContextVar

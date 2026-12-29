@@ -1,0 +1,16 @@
+ptxas info    : Compiling entry function '_ZN5fa_v29flash_gqaIN7cutlass10bfloat16_tELi256ELb0EEEvNS_4WideE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v29flash_gqaIN7cutlass10bfloat16_tELi256ELb0EEEvNS_4WideE
+    16 bytes stack frame, 20 bytes spill stores, 32 bytes spill loads
+ptxas info    : Used 255 registers, used 1 barriers, 16 bytes cumulative stack size
+ptxas info    : Compiling entry function '_ZN5fa_v29flash_gqaIN7cutlass10bfloat16_tELi256ELb1EEEvNS_4WideE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v29flash_gqaIN7cutlass10bfloat16_tELi256ELb1EEEvNS_4WideE
+    24 bytes stack frame, 24 bytes spill stores, 32 bytes spill loads
+ptxas info    : Used 255 registers, used 1 barriers, 24 bytes cumulative stack size
+ptxas info    : Compiling entry function '_ZN5fa_v29flash_gqaIN7cutlass6half_tELi256ELb0EEEvNS_4WideE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v29flash_gqaIN7cutlass6half_tELi256ELb0EEEvNS_4WideE
+    16 bytes stack frame, 20 bytes spill stores, 32 bytes spill loads
+ptxas info    : Used 255 registers, used 1 barriers, 16 bytes cumulative stack size
+ptxas info    : Compiling entry function '_ZN5fa_v29flash_gqaIN7cutlass6half_tELi256ELb1EEEvNS_4WideE' for 'sm_120'
+ptxas info    : Function properties for _ZN5fa_v29flash_gqaIN7cutlass6half_tELi256ELb1EEEvNS_4WideE
+    24 bytes stack frame, 24 bytes spill stores, 32 bytes spill loads
+ptxas info    : Used 255 registers, used 1 barriers, 24 bytes cumulative stack size

@@ -76,7 +76,7 @@ def check_fp8_layout():
 def static_review():
     for tree in ('src','bench','tests','scripts','transformer_kernel'):
         for p in (root/tree).rglob('*'):
-            if p.suffix in ('.cu','.py'):
+            if p.suffix in ('.cu','.cuh','.cpp','.py'):
                 code=p.read_text()
                 assert not re.search(r'/data[0-9]+/', code),p
                 if p.suffix=='.py':ast.parse(code)
@@ -133,7 +133,26 @@ def check_records():
     text = v0.report()
     assert (root/"doc/M1.md").read_text() == text
     for op,table in v0.evolution_tables(text):
-        assert (root/"src"/op/"EVOLUTION.md").read_text().endswith(table),op
+        history=(root/"src"/op/"EVOLUTION.md").read_text()
+        if op=="flashattention":
+            history=history.split("## v1_kv_pipe_reg_diet",1)[0].rstrip()+"\n"
+        assert history.endswith(table),op
+    from scripts import m2_report as m2
+    report,table=m2.render()
+    assert (root/"doc/M2.md").read_text()==report
+    assert (root/"src/flashattention/EVOLUTION.md").read_text().endswith(table)
+    # 证据自检。少一次事件、越过 FP16 容差或把峰值口径换掉，都必须拒绝。
+    gate=m2.read(m2.RAW/"prefill_0.json")["points"][5]
+    assert gate["dtype"]=="fp16"
+    check=gate["checks"]["v2"]
+    rejects(lambda:m2.gqa_error(dict(check,o_abs=.0021),"fp16",True))
+    rejects(lambda:m2.gqa_error(dict(check,lse2_abs=.0051),"fp16",True))
+    event=gate["fwd"]["v2"]
+    count=4*8*256*(512*513//2)
+    m2.events(event,count)
+    rejects(lambda:m2.events(dict(event,us=event["us"][:-1]),count))
+    rejects(lambda:m2.events(dict(event,mfu_pct=0),count))
+    rejects(lambda:m2.validate_index(list(reversed(m2.trials("train")))))
     check = v0.read(v0.PREP/"correctness.json")
     check["cases"].pop()
     rejects(lambda:v0.verify_append(v0.read(v0.PREP/"bench.json"),check))
@@ -150,7 +169,7 @@ def check_records():
     assert [r['kv_dtype'] for r in decode]==['same','fp8_e4m3']
     assert all(r['passed'] and len(r['cases'])==18 and r['cuda_graph_passed']
                and r['torch_compile_passed'] for r in decode)
-    print(f"PASS  {len(items)} artifacts, five generated reports, historical hashes, unchanged decode instructions and recorded checks")
+    print(f"PASS  {len(items)} artifacts, six generated reports, historical hashes, unchanged decode instructions and recorded checks")
 
 
 def check_docs():

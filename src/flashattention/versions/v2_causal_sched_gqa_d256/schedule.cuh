@@ -1,4 +1,7 @@
 #pragma once
+// [M2 5070 Ti] 小网格首尾配对与分段归并，GQA 按 stride 直读。 B1 4K 因果 BF16 D64，v1 → v2。
+// [M2 5070 Ti] 前向 77.456 → 53.680 μs，融合前反向 273.952 → 205.344 μs，耗时降幅 +25.04%。
+// [M2 5070 Ti] dKV 寄存器 228 → 229，dQ long scoreboard 1.7% → 0.86%，本版 local 读写均 0。否决 D256 完全展开，插入 warp 同步仍 spill。 D256 16/2 4K 前向 1991.728 μs。 详见 ../../EVOLUTION.md。
 // v2 小网格 64×64 因果调度。首尾两块共扫描 n+1 个 tile，用 P 个 CTA 分摊。
 // 不改变 v1 的 MMA 所有权，改变一次 CTA 扫描的区间。收益与额外写回见 ../../EVOLUTION.md。
 #include "../v1_kv_pipe_reg_diet/api.cuh"
