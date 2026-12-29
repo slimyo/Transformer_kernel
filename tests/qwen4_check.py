@@ -39,6 +39,9 @@ def main():
     parser.add_argument("--synthetic-weights", action="store_true")
     args = parser.parse_args()
     torch.backends.cuda.matmul.allow_tf32 = False
+    # 三栈共用 BF16 投影，禁止 GEMM 在中间归约处提前截到 BF16。
+    torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction = False
+    torch.cuda.set_stream(torch.cuda.Stream())
     rows = []
     for tp in (1, 2):
         weights, info = load(tp, args.synthetic_weights)

@@ -210,6 +210,8 @@ def main():
     ap.add_argument("--grid", action="store_true")
     args = ap.parse_args()
     torch.backends.cuda.matmul.allow_tf32 = False
+    # BF16 是存储类型。投影和 HC 的长 K 归约仍需 FP32 累加。
+    torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction = False
     torch.cuda.set_stream(torch.cuda.Stream())
     weights, info = load(args.tp)
     result = dict(weights=info, started=time.time(), rows=[])
