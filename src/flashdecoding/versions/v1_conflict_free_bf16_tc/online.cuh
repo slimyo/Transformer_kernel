@@ -30,7 +30,7 @@ FD_INLINE uint32_t pack8(float a,float b,float c,float d) {
 // ================= (1) 从逻辑 M 轴恢复 [draft,head]，只在序言读取 Q =================
 struct Query {
     int local,idx,limit;
-    FD_INLINE Query()=default;
+    FD_INLINE Query() {}
     FD_INLINE Query(Params const& p,int head,int r,int length) {
         local=r;
         int m=r/p.group;
@@ -147,7 +147,7 @@ FD_INLINE void finish(Params const& p,int b,int head,int first,int task,float* s
             }
         }
         __syncthreads();                         // 发布各 warp 的 O 和 L2，不能提前读取未完成的行
-        CUTE_UNROLL
+        #pragma unroll 1
         for (int r=warp;r<8;r+=W) {
             int local=first+8*a+r;
             if (local>=p.m*p.group) continue;

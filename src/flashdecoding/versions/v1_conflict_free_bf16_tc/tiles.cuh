@@ -68,7 +68,8 @@ struct Tile {
         int log=p.ps==64?6:(p.ps==16?4:0);
         // 16 的倍数起点不会跨 16/64 页。不可对尾部补齐的逻辑页解引用。
         int page0=p.ps!=1 && start<len ? table[start>>log] : 0;
-        #pragma unroll
+        #pragma unroll 2
+        // 每次最多提前计算两个 token 行的页号，限制 ps=1 时地址临时量的存活范围。
         for (int i=0;i<16;i+=32/Columns) {
             int r=i+lane/Columns, token=start+r;
             int page=p.ps==1 && token<len ? table[token] : page0;

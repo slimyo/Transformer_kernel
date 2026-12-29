@@ -45,6 +45,7 @@ __global__ __launch_bounds__(Warps*32,1) void stage1(Params p) {
     CUTE_UNROLL
     for (int a=0;a<Rows;++a) m[a]=-INFINITY;
     Frag<Rows> o[D/8]={};                     // C ((2,Rows),1,D/8)，D256 双行占 128 FP32
+    #pragma unroll 1
     for (int pos=begin;pos<end;pos+=Block) {
         // ================= (1) 先等 K，再通过 warp 屏障交接其他 lane 搬来的向量 =================
         cp_async_wait<1>();
