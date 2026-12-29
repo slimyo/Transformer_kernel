@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 import re
 import statistics
-import sys
+import warnings
 import time
 
 import torch
@@ -35,6 +35,14 @@ def failure(error):
 
 def plan(tag, n, h, hk, d, dtype):
     """静态数据只建一次。返回的闭包接受动态张量，可直接接收上一层的真实结果。"""
+    if tag == "cudnn_aten":
+        # 明确分列 ATen 直调与强制 SDPA。前者可区分框架分派限制和底层执行计划限制。
+        op = torch.ops.aten._scaled_dot_product_cudnn_attention.default
+
+        def direct(q, k, v):
+            tensors = [x.transpose(0, 1).unsqueeze(0) for x in (q, k, v)]
+            return op(*tensors, None, False, 0., True)[0][0].transpose(0, 1)
+        return direct
     if tag in ("sdpa", "cudnn"):
         def attention(q, k, v):
             context = sdpa_kernel(SDPBackend.CUDNN_ATTENTION) if tag == "cudnn" else nullcontext()
@@ -97,8 +105,15 @@ def measure(ops, load):
     b.synchronize()
     samples = {key: [] for key in ops}
     keys = list(ops)
+    # 驱动可能数百毫秒后才更新 SM 频率。每个窗口先给所有后端同样的持续负载，
+    # 再按固定墙钟长统计全部采样，不能事后筛选高频点。
+    warm = time.monotonic()
+    while time.monotonic() - warm < 2.0:
+        for key in keys:
+            ops[key]()
+        torch.cuda.synchronize()
     i, start = 0, time.time()
-    while i < 30 or time.time() - start < .65:
+    while i < 30 or time.time() - start < 1.5:
         for key in keys[i % len(keys):] + keys[:i % len(keys)]:
             a.record()
             ops[key]()
@@ -132,10 +147,13 @@ def run(index, load):
                   cudnn=torch.backends.cudnn.version(), checks={}, rejected={})
     calls, train = {}, {}
     versions = ("v0", "v1", "v2") if d == 64 else ("v2",)
-    for tag in versions + EXTERNAL:
+    for tag in versions + EXTERNAL + (("cudnn_aten",) if d == 256 else ()):
+        hints = []
         try:
             fn = plan(tag, n, h, hk, d, dt)
-            value = fn(*tensors)
+            with warnings.catch_warnings(record=True) as hints:
+                warnings.simplefilter("always")
+                value = fn(*tensors)
             torch.cuda.synchronize()
             result["checks"][tag] = verify(value, None, want, dt)
             calls[tag] = lambda op=fn: op(*tensors)
@@ -143,7 +161,8 @@ def run(index, load):
             if tag in versions or tag == "sdpa":
                 raise
             torch.cuda.synchronize()
-            result["rejected"][tag] = failure(exc)
+            note = str(hints[-1].message).split(" (Triggered")[0] if hints and tag == "cudnn" else ""
+            result["rejected"][tag] = failure(exc) + (" · " + failure(RuntimeError(note)) if note else "")
             continue
         if d == 64 and (tag in versions or tag in ("sdpa", "cudnn")):
             def adapt(q, k, v, causal, op=fn):

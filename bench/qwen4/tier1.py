@@ -31,7 +31,7 @@ def passes(r):
 
 def names(case):
     if not case.history:
-        return ["v2", "sdpa", "cudnn", "fa4", "ragged"]
+        return ["v2", "sdpa", "cudnn", "cudnn_aten", "fa4", "ragged"]
     return ["v2", "triton", "tc"] + (["xqa"] if case.page == 16 else [])
 
 
