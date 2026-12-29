@@ -28,7 +28,7 @@ details{margin-top:12px}summary{color:#006663;cursor:pointer}
 <main>
 <header><a href="START.md">学习目录</a>　/　<a href="DESIGN.md">顶层设计</a>
 <h1>同一个 lane，三种分工</h1>
-<p>从零编号，单击或拖动选择 lane。下方三段独立演示各自的第一个 tile，位置均为块内下标。</p>
+<p>从零编号，单击或拖动选择 lane。前三段独立演示各自的第一个 tile，位置均为块内下标。</p>
 <div class="controls"><label>lane <input id="lane" type="range" min="0" max="31" value="11"> <output id="value"></output></label>
 <button data-lane="11">FA 例 11</button><button data-lane="19">半 warp 例 19</button><button data-lane="21">FP8 例 21</button></div>
 </header>
@@ -58,6 +58,21 @@ details{margin-top:12px}summary{color:#006663;cursor:pointer}
 <div class="map" id="pv"></div><p class="readout" id="fp"></p>
 <details><summary>如何确认映射？</summary><p>固定 g，四个 t 必须刚好覆盖 32 列。供给 B 时选 n=g，得到 C 后列组号为 n=2t+e；同一条 MMA 的多个 lane 共同完成这种重排。</p></details>
 </section>
+<section>
+<h2>04　E01 · 沿一列追踪三次换手</h2>
+<p>给定 K 或 V 在块内的坐标 (r,c)，下面三行分别高亮搬入、打分与输出的负责线程。每个格子是一个 warp，格内数字是块内线程号。<a href="NAIVE.md">打开手算过程</a></p>
+<div class="controls">
+<label>头宽 <select id="width"><option>128</option><option selected>256</option></select></label>
+<label>行 r <input id="row" type="range" min="0" max="15" value="9"> <output id="rv"></output></label>
+<label>列 c <input id="col" type="range" min="0" max="255" value="44"> <output id="cv"></output></label>
+</div>
+<div id="owners" aria-live="polite"></div>
+<p class="readout" id="trace"></p>
+<h2>05　v1 前处理 · 同一列的 NeoX 伙伴</h2>
+<p>沿用第 04 节的列。深绿是持有该列的 lane，橙色提供配对值，蓝色提供查表结果。同一 lane 可以兼任两种角色。</p>
+<div class="map" id="rotate"></div>
+<p class="readout" id="rotval"></p>
+</section>
 <small>这是坐标推演。真实 CuTe 分区由 <a href="../tests/flash_layout.cu">主机实验</a> 检验，解码可对照 <a href="../src/flashdecoding/flash_decoding_cute.cu">CUDA 源码</a>。寄存器槽号表示逻辑顺序。</small>
 </main>
 <script>
@@ -73,7 +88,46 @@ function cells(id, count, describe) {
     root.append(span);
   }
 }
+function owners(D,r,c) {
+  const vectors=D/8, rows=128/vectors, slots=D/32;
+  return [
+    ["搬运",(r%rows)*vectors+Math.floor(c/8),c%8],
+    ["点积",32*Math.floor(r/4)+Math.floor(c/slots),c%slots],
+    ["写回",c%128,Math.floor(c/128)]
+  ];
+}
+function trace() {
+  const D=+el("width").value, r=+el("row").value;
+  el("col").max=D-1;
+  const c=+el("col").value, slots=D/32, rows=1024/D;
+  el("rv").value=r;
+  el("cv").value=c;
+  const box=el("owners");
+  box.replaceChildren();
+  owners(D,r,c).forEach(([name,tid,slot])=>{
+    const label=document.createElement("strong");
+    label.textContent=name+"　tid "+tid+"　lane "+(tid%32)+"　槽 "+slot;
+    const row=document.createElement("div");
+    row.className="map";
+    row.style.gridTemplateColumns="repeat(4,1fr)";
+    for(let w=0;w<4;w++) {
+      const cell=document.createElement("span");
+      const active=w===Math.floor(tid/32);
+      cell.className="cell "+(active?"pick":"");
+      cell.textContent=active?"W"+w+" · "+tid:(32*w)+"–"+(32*w+31);
+      row.append(cell);
+    }
+    box.append(label,row);
+  });
+  el("trace").textContent="partition_D ((8,1),"+16/rows+",1)　局部 ("+(c%8)+","+Math.floor(r/rows)+",0)　共享偏移 "+(r*D+c);
+  const lane=Math.floor(c/slots), other=lane^(32/slots), f=c%32;
+  cells("rotate",32,i=>[i,i===lane?"pick":c>=64?"":i===other?"partner":i===f?"related":""]);
+  el("rotval").textContent="列 "+c+" 在 lane "+lane+" 的槽 "+c%slots+"。"+
+    (c>=64?"在旋转区域之外，归一化后直通。":
+     "配对列 "+(c^32)+" 来自 lane "+other+" 的同一槽。lane "+f+" 查角度，轴号取 bit "+(2*f)+".."+(2*f+1)+"。");
+}
 function render() {
+  trace();
   const lane = +el("lane").value, h=+el("h").value, e=+el("e").value, n=+el("n").value;
   el("value").value = lane;
   el("nv").value = n;
