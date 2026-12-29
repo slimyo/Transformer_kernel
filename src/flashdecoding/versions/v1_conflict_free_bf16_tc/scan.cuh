@@ -6,6 +6,10 @@
 namespace fd {
 template<int D,bool Byte,bool BF,int Rows,int Warps,int Policy>
 __global__ __launch_bounds__(Warps*32,1) void stage1(Params p) {
+#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 890
+    // 主机在 sm_80 上直接派发 Policy=0。废弃的低精度实例不引用 Ada MMA。
+    if constexpr (Policy!=0) return;
+#endif
     constexpr bool Native=Policy!=0, P8=Policy==2;
     constexpr int C=P8?2:1, Step=16*C, Block=Step*Warps;
     using T=Tile<D,Byte>;
@@ -40,8 +44,11 @@ __global__ __launch_bounds__(Warps*32,1) void stage1(Params p) {
     Query row[Rows]={Query(p,head,first+lane/4,len)};
     if constexpr (Rows==2) row[1]=Query(p,head,first+8+lane/4,len);
     float scale[Rows],m[Rows],l[Rows]={};
-    Left<Rows> q[D/(Native?32:16)];             // A ((4,Rows,2),1,D/32) 或 ((2,Rows,2),1,D/16)
-    cache_q<D,BF,Native>(p,b,row,q,scale);
+    auto* sq=reinterpret_cast<uint16_t*>(storage+Bytes);
+    auto* scales=reinterpret_cast<float*>(sq+Rows*8*D);
+    cache_q<D,BF,Native,Rows>(p,b,head,first,len,sq,scales);
+    CUTE_UNROLL
+    for (int a=0;a<Rows;++a) scale[a]=scales[lane/4+8*a];
     CUTE_UNROLL
     for (int a=0;a<Rows;++a) m[a]=-INFINITY;
     Frag<Rows> o[D/8]={};                     // C ((2,Rows),1,D/8)，D256 双行占 128 FP32
@@ -52,7 +59,7 @@ __global__ __launch_bounds__(Warps*32,1) void stage1(Params p) {
         __syncwarp();                          // 当前 K 就绪，V 可在途
         Frag<Rows> s[C][2]={};
         CUTE_UNROLL
-        for (int j=0;j<C;++j) scores<D,Byte,BF,Rows,Native>(k(j),q,s[j]);
+        for (int j=0;j<C;++j) scores<D,Byte,BF,Rows,Native>(k(j),sq,s[j]);
         __syncwarp();                          // 末次 K 读已完成，下一轮可覆盖该槽
         request(pos+Block,false);
         softmax<D>(s,row,pos,scale,m,l,o);
@@ -81,7 +88,7 @@ __global__ __launch_bounds__(Warps*32,1) void stage1(Params p) {
 template<int D,bool Byte,bool BF,int Rows,int W,int Policy=0>
 cudaError_t start(Params p,cudaStream_t stream) {
     constexpr int tile=W*(Policy==2?32:16);
-    constexpr int bytes=tile*D*(Byte?2:4)+W*8*4;
+    constexpr int bytes=tile*D*(Byte?2:4)+Rows*8*(D*2+4);
     if constexpr (bytes>49152) {
         auto rc=cudaFuncSetAttribute(stage1<D,Byte,BF,Rows,W,Policy>,cudaFuncAttributeMaxDynamicSharedMemorySize,bytes);
         if (rc!=cudaSuccess) return rc;

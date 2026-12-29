@@ -92,28 +92,45 @@ struct Tile {
 
 // ================= (2) 同型直接 ldmatrix，E4M3 的精度路径每次展开两个相邻字节 =================
 template<int D,bool Byte,bool BF,int Rows,bool Native>
-FD_INLINE void scores(Tile<D,Byte> k,Left<Rows> const* q,Frag<Rows> (&s)[2]) {
+FD_INLINE void scores(Tile<D,Byte> k,uint16_t* raw,Frag<Rows> (&s)[2]) {
+    auto load=[&](int i) {
+        Left<Rows> a;                            // A ((2,Rows,2),1,1) 或 ((4,Rows,2),1,1)
+        int lane=threadIdx.x&31;
+        constexpr int vec=Native?4:2;
+        CUTE_UNROLL
+        for (int r=0;r<Rows;++r) {
+            CUTE_UNROLL
+            for (int j=0;j<2;++j) {
+                int col=vec*(8*i+4*j+lane%4);
+                int off=tile_layout<D,Native>()(lane/4+8*r,col);
+                a.x[r][j]=reinterpret_cast<uint32_t*>(raw)[off/vec];
+            }
+        }
+        return a;
+    };
     if constexpr (!Byte || Native) {
         using Op=std::conditional_t<Native,SM89_16x8x32_F32E4M3E4M3F32_TN,Math<BF>>;
-        CUTE_UNROLL
+        #pragma unroll 2
         for (int i=0;i<D/(Native?32:16);++i) {
+            auto qa=load(i);
             uint32_t b[4];                       // B ((2,2),2,D/16) 或 ((4,2),2,D/32)
             k.template matrix<false>(i,b);
-            mma<Op>(s[0],q[i],b[0],b[2]);
-            mma<Op>(s[1],q[i],b[1],b[3]);
+            mma<Op>(s[0],qa,b[0],b[2]);
+            mma<Op>(s[1],qa,b[1],b[3]);
         }
     } else {
         // 把每 4 字节送给相邻两条 lane 的两个列对。每个 k16 的 B 持有列 2t 和 8+2t。
         auto sm=k.tensor();
         int g=(threadIdx.x&31)/4,t=threadIdx.x&3;
-        CUTE_UNROLL
+        #pragma unroll 2
         for (int i=0;i<D/16;++i) {
+            auto qa=load(i);
             CUTE_UNROLL
             for (int h=0;h<2;++h) {
                 int r=8*h+g, c=16*i+2*t;
                 auto lo=*reinterpret_cast<uint16_t*>(&sm(r,c));
                 auto hi=*reinterpret_cast<uint16_t*>(&sm(r,c+8));
-                mma<Math<false>>(s[h],q[i],expand(lo),expand(hi));
+                mma<Math<false>>(s[h],qa,expand(lo),expand(hi));
             }
         }
     }
@@ -135,6 +152,7 @@ FD_INLINE void values(Tile<D,Byte> v,Left<Rows> const& p,Frag<Rows>* o) {
         int g=(threadIdx.x&31)/4,t=threadIdx.x&3;
         CUTE_UNROLL
         for (int i=0;i<D/32;++i) {
+            if constexpr (D==256) __syncwarp();  // 分隔相邻的 V 列块，限制编译器的加载前移
             uint32_t a[4];
             CUTE_UNROLL
             for (int h=0;h<4;++h)

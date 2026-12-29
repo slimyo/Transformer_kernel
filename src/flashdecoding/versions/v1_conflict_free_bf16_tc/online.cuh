@@ -38,41 +38,44 @@ struct Query {
         limit=r<p.m*p.group ? length-p.m+m+1 : 0;
     }
 };
+// ================= (1) 每个有效头只从全局内存取一次 Q，各 warp 共用同一底稿 =================
 template<int D,bool BF,bool Native,int Rows>
-FD_INLINE void cache_q(Params const& p,int b,Query const (&row)[Rows],
-                       Left<Rows>* q,float (&scale)[Rows]) {
-    int t=threadIdx.x&3;
-    CUTE_UNROLL
-    for (int a=0;a<Rows;++a) {
-        auto r=row[a];
-        int64_t base=(int64_t(b)*p.m*p.h+r.idx)*D;
-        scale[a]=p.scale*p.ks*1.4426950408889634f;
-        if constexpr (Native) {
-            // 每个 lane 持有本行 D/4 个值。四个 lane 内独立做 amax，严禁跨头共享 scale。
-            float x[D/4],peak=0.f;
-            CUTE_UNROLL
-            for (int j=0;j<D/4;++j) {
-                x[j]=r.limit>0?read_q(p,base+16*(j/4)+4*t+j%4):0.f;
-                peak=fmaxf(peak,fabsf(x[j]));
-            }
-            float step=fmaxf(quad_max(peak),1.e-12f)/448.f;
-            scale[a]*=step;
-            CUTE_UNROLL
-            for (int j=0;j<D/16;++j) {
-                int u=4*j;
-                q[j/2].x[a][j%2]=pack8(x[u]/step,x[u+1]/step,x[u+2]/step,x[u+3]/step);
-            }
-        } else {
-            // 输入为 BF16 而 KV 是 E4M3 时，只在此处转一次 FP16。不再按历史长度重复转换。
-            CUTE_UNROLL
-            for (int j=0;j<D/8;++j) {
-                int64_t u=base+8*j+2*t;
-                q[j/2].x[a][j%2]=r.limit>0?pair16<BF>(read_q(p,u),read_q(p,u+1)):0u;
-            }
+FD_INLINE void cache_q(Params const& p,int b,int head,int first,int len,uint16_t* sm,float* scale) {
+    int lane=threadIdx.x&31;
+    // 每个 warp 认领完整行，每条 lane 持有 D/32 个标量。Q 的读、写都以行号为异或源。
+    for (int r=threadIdx.x/32;r<8*Rows;r+=blockDim.x/32) {
+        Query row(p,head,first+r,len);
+        int64_t base=(int64_t(b)*p.m*p.h+row.idx)*D;
+        float a[D/32],hi=0.f;
+        CUTE_UNROLL
+        for (int j=0;j<D/32;++j) {
+            a[j]=row.limit>0?read_q(p,base+lane*(D/32)+j):0.f;
+            if constexpr (Native) hi=fmaxf(hi,fabsf(a[j]));
         }
+        float step=1.f;
+        if constexpr (Native) {
+            CUTE_UNROLL
+            for (int bit=16;bit;bit>>=1) hi=fmaxf(hi,__shfl_xor_sync(full,hi,bit));
+            step=fmaxf(hi,1.e-12f)/448.f;
+        }
+        if (!lane) scale[r]=step*p.scale*p.ks*1.4426950408889634f;
+        // 输出同型按 b16 打包，原生 k32 按 4 个 E4M3 打包。FP8 页池的精度路径缓存半精度 Q。
+        constexpr int pack=Native?4:2;
+        uint32_t word[D/(32*pack)];
+        CUTE_UNROLL
+        for (int j=0;j<D/(32*pack);++j) {
+            if constexpr (Native)
+                word[j]=pack8(a[4*j]/step,a[4*j+1]/step,a[4*j+2]/step,a[4*j+3]/step);
+            else word[j]=pair16<BF>(a[2*j],a[2*j+1]);
+        }
+        constexpr int Words=D/(32*pack);
+        auto* dst=reinterpret_cast<uint32_t*>(sm)+tile_layout<D,Native>()(r,lane*(D/32))/pack;
+        if constexpr (Words==4) *reinterpret_cast<uint4*>(dst)=make_uint4(word[0],word[1],word[2],word[3]);
+        if constexpr (Words==2) *reinterpret_cast<uint2*>(dst)=make_uint2(word[0],word[1]);
+        if constexpr (Words==1) *dst=word[0];
     }
+    __syncthreads();                             // 各 warp 的头已就绪，后续任何 lane 都可按 MMA A 分区读
 }
-
 // ================= (2) 每行沿历史维护 base-2 最大值和局部分母 =================
 template<int D,int Rows,int Chunks>
 FD_INLINE void softmax(Frag<Rows> (&s)[Chunks][2],Query const (&row)[Rows],int first,
