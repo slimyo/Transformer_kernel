@@ -60,6 +60,9 @@ class Paged(CuteBackend):
         fp8 = a["k_cache"].dtype==torch.float8_e4m3fn
         n = max(a["kv_lens_list"])
         s = self.force or self._choose_splits(b,hk,d,n,fp8)
+        if self.force is None and self.tag in ("v1","v2") and d==128 and q.numel()//(b*hk*d)<=8:
+            # 一个 warp 一段，沿历史轴扩大四倍任务数，维持原来分给每个 warp 的 token 数。
+            s = min(4*s, (n+15)//16)
         if self.tag=="e01" and fp8:
             raise ValueError("E01 takes BF16 / FP16 pages")
         work = torch.empty(q.numel()*s,device=q.device,dtype=torch.float32)

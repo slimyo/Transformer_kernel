@@ -4,7 +4,7 @@
 namespace fd {
 template<int D,int Rows>
 cudaError_t precision(Params p,cudaStream_t s) {
-    constexpr int W=D==128?4:2;
+    constexpr int W=D==128?(Rows==1?1:4):2;
     if (p.fp8) return start<D,true,false,Rows,W>(p,s);
     if (p.half) return start<D,false,false,Rows,W>(p,s);
     return start<D,false,true,Rows,W>(p,s);
