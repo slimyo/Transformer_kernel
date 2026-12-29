@@ -329,3 +329,72 @@ python3 -B bench/m3/long_splits.py --out d128-budgets.jsonl
 ```
 
 D128 的消融直接使用 H，结果用于选择分段，不是独立留出集。D256 的消融用 L32768 和页长 1、16，完整矩阵另含 128K、P64 和多查询。变长时使用图中的长度张量决定每个请求的实际分配，工作区上限由调用者给出的 `num_splits` 决定。
+
+## 6 Qwen4 复现
+
+运行前准备与 [实测版本](../records/qwen4/environment.md) 相符的环境，设置 `QWEN4_MODEL_PATH` 指向本地检查点，`SGLANG_REPO` 指向只读 SGLang 工作树。模型与第三方代码都不进版本库。只在已获使用权且复查空闲的设备上执行。共享机器须由调度端在整个进程树退出前持有同一把排他锁。以下命令假设已经完成调度，分别选择单卡或双卡。每次使用新的输出目录。
+
+```bash
+export PYTHONDONTWRITEBYTECODE=1 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+export PYTHONPATH="$PWD:$SGLANG_REPO/python"
+export PYTORCH_ALLOC_CONF=expandable_segments:True
+export ARCH=120
+bash scripts/check_gpu.sh all
+export FLASH_CUTE_LIB="$PWD/build/libflash_cute.so"
+out=$(mktemp -d)
+```
+
+未设置模型路径时，`all` 显式选择 `tests/qwen4_check.py --synthetic-weights`。它仍需 GPU，只能检查结构。正式三栈基准缺少模型就失败。`offline.sh` 只用标准库复算归档。默认构建保留历史编译条件，另有资源复核配置，仅在复核目录中切换冻结 FA 前向与 FD 的 ptxas 优化级别。
+
+```bash
+ARCH='80;89;90;120' TK_BUILD_DIR=build/audit bash scripts/build.sh
+cmake -S . -B build/audit -DTK_AUDIT_SPILLS=ON
+ARCH='80;89;90;120' TK_BUILD_DIR=build/audit bash scripts/check_gpu.sh all
+```
+
+### 6.1 单卡强基线与十层
+
+`CUDA_VISIBLE_DEVICES` 设为一个物理卡号。采样时区必须和 Python 进程一致。预热、编译、页表规划与清扫 L2 都在事件窗外。计时时不要打开 NCU。
+
+```bash
+echo 'timestamp,index,util.gpu_pct,memory_mib,sm_clock_mhz,power_w,temp_c' > "$out/load.csv"
+nvidia-smi --id="$CUDA_VISIBLE_DEVICES" \
+  --query-gpu=timestamp,index,utilization.gpu,memory.used,clocks.sm,power.draw,temperature.gpu \
+  --format=csv,noheader,nounits -lms 100 >> "$out/load.csv" &
+monitor=$!
+trap 'kill "$monitor" 2>/dev/null || true' EXIT
+python3 -B -m bench.qwen4.prefill "$out/prefill.jsonl" --load "$out/load.csv"
+kill "$monitor"
+wait "$monitor" || true
+trap - EXIT
+
+for tp in 1 2; do
+  for n in 4096 32768; do
+    python3 -B -m bench.qwen4.tier1 "$out/tp$tp-$n.json" --tp "$tp" --length "$n"
+    python3 -B -m bench.qwen4.tier1 "$out/grid$tp-$n.json" --tp "$tp" --length "$n" --grid
+  done
+done
+python3 -B -m bench.qwen4.tier1 "$out/long.json" --tp 2 --length 131072
+```
+
+`--grid` 使用三轴时间与 32×32 空间网格，单测以短序列同时覆盖两种位置信息。128K 只为解码生成历史，不参与 A 表排名。每个 B=4 请求复制同一段已填充的真实前缀，末尾槽与新输入各自独立。M=2 用两行隐藏态模拟目标验证，MTP 注意力另测正确性，未模拟词表采样与接受率。
+
+### 6.2 双卡 SGLang
+
+把单卡可见性改为两张已预约的空卡，保持物理顺序为 0、1。四个命令串行执行，每次独立加载模型，`sitecustomize` 只在该子进程树的搜索路径中。整模脚本不启动 HTTP 服务。适配依赖固定版本的内部类与页池 API，升级 SGLang 时先重新核对 worker 轨迹。
+
+```bash
+export CUDA_VISIBLE_DEVICES=0,1
+test -z "$(git --no-optional-locks -C "$SGLANG_REPO" status --porcelain)"
+for route in tk triton flashinfer qsa; do
+  python3 -B bench/qwen4/whole.py "$route" "$out/$route.json"
+done
+test -z "$(git --no-optional-locks -C "$SGLANG_REPO" status --porcelain)"
+```
+
+`--eager` 用于定位图捕获问题。对照时三个稠密进程必须使用相同模式。只接受单请求无前缀整段预填充。不要把本脚本作为线上分块、跨请求前缀复用或多模态服务的替换入口。
+
+
+脚本给四组进程统一传入 64 MiB 的 FlashInfer 工作区上限。默认 384 MiB 的首次尝试在 8K 输入时无法再分配 PLE 所需的 128 MiB。这里保持原始视觉权重、整段长度和注意力语义，压缩静态保留空间。其他并发或上下文长度须重新估计该预算。
+
+若需复算双卡显存峰值，沿用 6.1 的采样命令，将设备列表换成双卡，单独保存在新文件。读取每个整模 JSON 中的 `started` 到 `ended`，按物理卡分别对窗口内的 `memory_mib` 取最大值。它包含模型加载与图捕获期间的显存，采样间隔内更短的瞬时分配可能漏掉。输出文本和 ID 直接来自本地引擎。无卡复核用 `python3 -I -S -B scripts/m4_report.py`，加 `--write` 会重建 M4 文档和首页的标记区。

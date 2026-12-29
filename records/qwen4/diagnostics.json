@@ -1,0 +1,10 @@
+{
+  "qsa_tilelang_cold_jit": [
+    "Warning: Data race detected: `Logits(bx, position)`is written by multiple threads in loop (token,), Example:",
+    "Warning: Data race detected: `Logits(row_base + qi, column)`is written by multiple threads in loop (n,), Example:"
+  ],
+  "flashinfer_default_workspace_8192": [
+    "torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 128.00 MiB.",
+    "torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 128.00 MiB."
+  ]
+}

@@ -184,7 +184,29 @@ def check_records():
     assert [r['kv_dtype'] for r in decode]==['same','fp8_e4m3']
     assert all(r['passed'] and len(r['cases'])==18 and r['cuda_graph_passed']
                and r['torch_compile_passed'] for r in decode)
-    print(f"PASS  {len(items)} artifacts, seven generated reports, historical hashes, unchanged decode instructions and recorded checks")
+    print(f"PASS  {len(items)} artifacts, M1–M3 and historical reports, historical hashes, unchanged decode instructions and recorded checks")
+
+
+def check_m4():
+    from scripts import m4_report as m4
+    full, overview = m4.render()
+    assert (root/"doc/M4.md").read_text() == full
+    assert (root/"README.md").read_text().split(m4.MARK)[1] == "\n" + overview
+    # 窗口外的时钟、超限的 MFU、截断的生成序列和不合格的误差均须拒绝。
+    data = json.loads((m4.RAW/"prefill.jsonl").read_text().splitlines()[0])
+    data["forward"]["clocks"][0][0] = 0
+    rejects(lambda: m4.rate(data, "forward", "v2"))
+    data["forward"]["clocks"][0][0] = data["forward"]["start"]
+    data["forward"]["us"]["v2"] = [0.01]*30
+    rejects(lambda: m4.rate(data, "forward", "v2"))
+    rejects(lambda: m4.first_delta([1]*64, [1]*63))
+    rejects(lambda: m4.validate_error(dict(max_abs=.01, cosine=1., rel_l2=.05)))
+    assert m4.first_delta([1]*64, [1]*63+[2]) == 63
+    for file in [root/"README.md", *[p for folder in ("doc", "src", "bench", "tests", "scripts", "records/qwen4")
+                                     for p in (root/folder).rglob("*") if p.is_file()]]:
+        if file.suffix in {".md",".html",".sh",".json",".jsonl",".csv",".py",".cu",".cuh",".cpp"}:
+            assert not re.search(r"/(?:data[0-9]+|home|mnt)/", file.read_text()), file
+    print("PASS  M4 resources, clocks, prefill, real weights, 10+1 layers, TP2 streams and negative controls")
 
 
 def check_docs():
@@ -199,13 +221,20 @@ def check_docs():
         text=f.read_text()
         assert text.count('```')%2==0 and '\n@@' not in text,f
         for rel in re.findall(r'\]\(([^ )]+)\)',text):
-            if rel.startswith(('http:', 'https:', '#')):continue
+            if rel.startswith(("http:", "https:")):continue
             path,_,anchor=rel.partition('#')
-            p=(f.parent/path).resolve()
+            p=(f.parent/path).resolve() if path else f
             assert p.exists() and p.is_relative_to(root), (f,rel)
             if p.suffix=='.svg': refs.add(p)
             if anchor.startswith("L"):
-                assert 0 < int(anchor.split('-')[-1][1:])<=len(p.read_text().splitlines()),rel
+                bounds = [int(v[1:]) for v in anchor.split("-")]
+                assert 0 < bounds[0] <= bounds[-1] <= len(p.read_text().splitlines()),rel
+            elif anchor and p.suffix == ".md":
+                headings = re.findall(r"^#+ (.+)", p.read_text(), re.M)
+                assert anchor in {re.sub(r"[^\w -]+", "", h.lower()).replace(" ", "-")
+                                  for h in headings}, (f, rel)
+            elif anchor and p.suffix == ".html":
+                assert f'id="{anchor}"' in p.read_text(), (f, rel)
         for path,a,b,body in re.findall(
                 r'\]\((\.\./\.\./[^)]+)#L(\d+)-L(\d+)\)\n\n```\w+\n(.*?)\n```',text,re.S):
             src=(f.parent/path).read_text().splitlines()
@@ -214,7 +243,7 @@ def check_docs():
     for svg in (docs/'images').glob('*.svg'):
         ET.parse(svg)
         assert svg in refs,svg
-    assert num>=50,num
+    assert num>=88,num
     print(f"PASS  local links, {len(refs)} diagrams, {num} excerpts match source")
 
 
@@ -227,4 +256,5 @@ if __name__=='__main__':
     print("PASS  Split-KV intervals and inverse mapping",check_schedules())
     static_review()
     check_records()
+    check_m4()
     check_docs()

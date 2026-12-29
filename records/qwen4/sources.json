@@ -1,0 +1,14 @@
+{
+  "CMakeLists.txt": "c7391f58475c07b0a3a8e313ef7dedafb9047ff76a45f87f31a98c4e998797e3",
+  "bench/qwen4/__init__.py": "791cce84f6f99e2b97abd6263a2ffa151ebab20410f87461445aef2916b2b83a",
+  "bench/qwen4/chain.py": "daf6ce6e80fa5ec0ed3e122c2aee4f1bbca77d92647abc80c263f89bc8ade37c",
+  "bench/qwen4/inject/sitecustomize.py": "bf55980e0eed2db21bbfc543829be1d18295a0d52a6ff02a7c15a9801d9340fd",
+  "bench/qwen4/paged.py": "69ca3a2f47c128b3f59a2006d637c77c4fe0d7b09a0e47baa02dd19aae63a7b1",
+  "bench/qwen4/prefill.py": "22765e541c5ed3801cfc40f14b2f3e2f8578f1cdbed045455aaf7fe2690ebdc4",
+  "bench/qwen4/routes.py": "2217b94f609abab49279a36b54bc1cdc7554ebc680cf7c3b3982f3f319876db6",
+  "bench/qwen4/tier1.py": "0b3f380ef4b42f7c032a214f9159f5b922608bee6ed72c6eeab90e001638e23a",
+  "bench/qwen4/weights.py": "55b5b51e97812fd8c41aa4c67e145d16ccc5242d79f7bab36cfe6f4281067d52",
+  "bench/qwen4/whole.py": "c9559869714b8e8dc06bde37f9915ffb72f02822e8e80dc7af3e61737b636c87",
+  "scripts/check_gpu.sh": "3a30ee2eba41d574a2508015017081659e396da4ede4028239bd202301b67568",
+  "tests/qwen4_check.py": "c6c04169fe4becd39224e30b9d966f5cc674df36c0e3628a56995442c61d57b3"
+}

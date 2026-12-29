@@ -1,0 +1,16 @@
+PASS BQ=32 BK=32 copy, swizzle, transpose, C rows and C -> A
+PASS BQ=64 BK=32 copy, swizzle, transpose, C rows and C -> A
+tid 11: C(0) = (2,6), C layout = ((_2,_2),_1,_8):((_1,_2),_0,_4), A layout = ((_2,_2,_2),_1,_4):((_1,_2,_4),_0,_8)
+PASS BQ=64 BK=64 copy, swizzle, transpose, C rows and C -> A
+PASS BQ=128 BK=64 copy, swizzle, transpose, C rows and C -> A
+PASS BQ=128 BK=128 copy, swizzle, transpose, C rows and C -> A
+PASS paired coverage, 6..512 tiles, Q and KV
+PASS R=64 D=64 copy, xor and V transpose
+PASS R=64 D=128 copy, xor and V transpose
+PASS R=64 D=256 copy, xor and V transpose
+PASS R=32 D=64 copy, xor and V transpose
+PASS R=32 D=128 copy, xor and V transpose
+PASS R=32 D=256 copy, xor and V transpose
+D128 partition_D ((_8,_1),_2,_1)
+D256 partition_D ((_8,_1),_4,_1)
+PASS E01, K/V, sWarpO

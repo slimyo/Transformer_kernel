@@ -1,0 +1,42 @@
+2026-12-29T23:28:47+08:00 dual whole/flashinfer contexts card0=0 card1=0
+2026-12-29T23:28:54+08:00 whole/flashinfer card=0,1 contexts=0
+2026-12-29T23:30:21+08:00 whole/flashinfer released card=0,1 contexts=0
+2026-12-29T23:30:26+08:00 dual whole/tk contexts card0=0 card1=0
+2026-12-29T23:30:33+08:00 whole/tk card=0,1 contexts=0
+2026-12-29T23:32:01+08:00 whole/tk released card=0,1 contexts=0
+2026-12-29T23:32:05+08:00 dual whole/triton contexts card0=0 card1=0
+2026-12-29T23:32:12+08:00 whole/triton card=0,1 contexts=0
+2026-12-29T23:33:41+08:00 whole/triton released card=0,1 contexts=0
+2026-12-29T23:33:45+08:00 dual whole/qsa contexts card0=0 card1=0
+2026-12-29T23:33:52+08:00 whole/qsa card=0,1 contexts=0
+2026-12-29T23:35:15+08:00 whole/qsa released card=0,1 contexts=0
+2026-12-29T23:36:35+08:00 single prefill contexts card0=0 card1=0
+2026-12-29T23:36:42+08:00 prefill card=1 contexts=0
+2026-12-29T23:38:28+08:00 prefill released card=1 contexts=0
+2026-12-29T23:45:07+08:00 single tier1/tp2n4096g0 contexts card0=0 card1=0
+2026-12-29T23:45:14+08:00 tier1/tp2n4096g0 card=1 contexts=0
+2026-12-29T23:45:33+08:00 tier1/tp2n4096g0 released card=1 contexts=0
+2026-12-29T23:45:37+08:00 single tier1/tp1n4096g0 contexts card0=0 card1=0
+2026-12-29T23:45:44+08:00 tier1/tp1n4096g0 card=1 contexts=0
+2026-12-29T23:46:07+08:00 tier1/tp1n4096g0 released card=1 contexts=0
+2026-12-29T23:46:11+08:00 single tier1/tp2n32768g0 contexts card0=0 card1=0
+2026-12-29T23:46:18+08:00 tier1/tp2n32768g0 card=1 contexts=0
+2026-12-29T23:49:05+08:00 tier1/tp2n32768g0 released card=1 contexts=0
+2026-12-29T23:49:10+08:00 single tier1/tp1n32768g0 contexts card0=0 card1=0
+2026-12-29T23:49:17+08:00 tier1/tp1n32768g0 card=1 contexts=0
+2026-12-29T23:54:01+08:00 tier1/tp1n32768g0 released card=1 contexts=0
+2026-12-29T23:54:05+08:00 single tier1/tp2n4096g1 contexts card0=0 card1=0
+2026-12-29T23:54:12+08:00 tier1/tp2n4096g1 card=1 contexts=0
+2026-12-29T23:54:30+08:00 tier1/tp2n4096g1 released card=1 contexts=0
+2026-12-29T23:54:34+08:00 single tier1/tp1n4096g1 contexts card0=0 card1=0
+2026-12-29T23:54:41+08:00 tier1/tp1n4096g1 card=1 contexts=0
+2026-12-29T23:55:02+08:00 tier1/tp1n4096g1 released card=1 contexts=0
+2026-12-29T23:55:07+08:00 single tier1/tp2n32768g1 contexts card0=0 card1=0
+2026-12-29T23:55:14+08:00 tier1/tp2n32768g1 card=1 contexts=0
+2026-12-29T23:57:57+08:00 tier1/tp2n32768g1 released card=1 contexts=0
+2026-12-29T23:59:09+08:00 single tier1/tp1n32768g1 contexts card0=1 card1=0
+2026-12-29T23:59:16+08:00 tier1/tp1n32768g1 card=1 contexts=0
+2026-12-30T00:03:59+08:00 tier1/tp1n32768g1 released card=1 contexts=0
+2026-12-30T00:38:15+08:00 single tier1/tp2n131072g0 contexts card0=0 card1=1
+2026-12-30T00:38:53+08:00 tier1/tp2n131072g0 card=0 contexts=0
+2026-12-30T00:39:31+08:00 tier1/tp2n131072g0 released card=0 contexts=0

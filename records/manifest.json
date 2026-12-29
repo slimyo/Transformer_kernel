@@ -1454,5 +1454,130 @@
     "path": "records/m3/sources.json",
     "sha256": "c1c1ffb876aba4b93c27434fc706bc10ad9e11ba855b257062e2815f61f84f87",
     "change": "实测日志摘录"
+  },
+  {
+    "path": "records/qwen4/audit.json",
+    "sha256": "50be1b6a1f59e71edfe9e5ab039e54bb58cfc81a0216fd8e96e17f24940e7b79",
+    "change": "M4 实测或构建记录，保留脱敏字段"
+  },
+  {
+    "path": "records/qwen4/checks.json",
+    "sha256": "2d1ec4d806a7525922a89c635cfeddd481c5909f2dea2ad75dc174e748bc63d0",
+    "change": "M4 实测或构建记录，保留脱敏字段"
+  },
+  {
+    "path": "records/qwen4/contexts.log",
+    "sha256": "c9b234865eb2109c2d982aca549a3c5bf56d874d765b6b016b5528a36aef9899",
+    "change": "M4 实测或构建记录，保留脱敏字段"
+  },
+  {
+    "path": "records/qwen4/default.json",
+    "sha256": "a1e4ba06b5210fec741b2d54370a0cfcac0b4f5d6dae40e35d8b6b2c71492d42",
+    "change": "M4 实测或构建记录，保留脱敏字段"
+  },
+  {
+    "path": "records/qwen4/diagnostics.json",
+    "sha256": "6f222bf6c01d0b3823b6442447d742c6baa05af9167fb1a56c3f54e42e4150ae",
+    "change": "M4 实测或构建记录，保留脱敏字段"
+  },
+  {
+    "path": "records/qwen4/environment.md",
+    "sha256": "2d50e83cf845ad6a2e4cffb06508b35f9403c32e8cac538043d4d6204a49a372",
+    "change": "M4 实测或构建记录，保留脱敏字段"
+  },
+  {
+    "path": "records/qwen4/host-layout.log",
+    "sha256": "73401d8588e3c2cfe52dda0d393e7b85937ebf1bd1ac7b02505ae913e12de577",
+    "change": "M4 实测或构建记录，保留脱敏字段"
+  },
+  {
+    "path": "records/qwen4/load.csv",
+    "sha256": "6879afee54c59a7d5defcda095a85636afa3b61d99dff39db8c616feb954da83",
+    "change": "M4 实测或构建记录，保留脱敏字段"
+  },
+  {
+    "path": "records/qwen4/precision.json",
+    "sha256": "5b9db6523f78fad4aebc6b84bd57fa3069f7db9283a1dbb29bf7a603e9b83def",
+    "change": "M4 实测或构建记录，保留脱敏字段"
+  },
+  {
+    "path": "records/qwen4/prefill.jsonl",
+    "sha256": "cefbac58d15063a310f96763aa2f61f6222f5054ce8ca056ebcc552c6672371e",
+    "change": "M4 实测或构建记录，保留脱敏字段"
+  },
+  {
+    "path": "records/qwen4/sources.json",
+    "sha256": "b7cb9e14d8ef604a2d533070cf9feadd350df7b48a50550ae374d59f7402c111",
+    "change": "M4 实测或构建记录，保留脱敏字段"
+  },
+  {
+    "path": "records/qwen4/tier1/tp1n32768g0.json",
+    "sha256": "1287c25a9182293de5975a5dc5bbd30630bba79abbf7552d3e7068e336c4c362",
+    "change": "M4 实测或构建记录，保留脱敏字段"
+  },
+  {
+    "path": "records/qwen4/tier1/tp1n32768g1.json",
+    "sha256": "7f0d8623bd62d31480449d0910b00dd951f1521135ffb508d6367dc962a3cf25",
+    "change": "M4 实测或构建记录，保留脱敏字段"
+  },
+  {
+    "path": "records/qwen4/tier1/tp1n4096g0.json",
+    "sha256": "7a0502818691cc18b8760a726aaa1c4f25531321d38f960448aed98770dd5637",
+    "change": "M4 实测或构建记录，保留脱敏字段"
+  },
+  {
+    "path": "records/qwen4/tier1/tp1n4096g1.json",
+    "sha256": "5f43f750c3e7aa6c56f9b8cd08f382126b27b0cd09e6a6f50f972d46ba1603c0",
+    "change": "M4 实测或构建记录，保留脱敏字段"
+  },
+  {
+    "path": "records/qwen4/tier1/tp2n131072g0.json",
+    "sha256": "b3d58bf1c48a39640a7f7105cb18ab9638dfaec9b923d3b59cd0f7a8d922e61e",
+    "change": "M4 实测或构建记录，保留脱敏字段"
+  },
+  {
+    "path": "records/qwen4/tier1/tp2n32768g0.json",
+    "sha256": "eafad0307d477f21b3c094e69af3e180691d843c79a6b9050ee59af9322cb2e1",
+    "change": "M4 实测或构建记录，保留脱敏字段"
+  },
+  {
+    "path": "records/qwen4/tier1/tp2n32768g1.json",
+    "sha256": "8856fc333d7998ca7c0e50e4f1397dfcfa308db335bd4e216f7e34cdefe601b0",
+    "change": "M4 实测或构建记录，保留脱敏字段"
+  },
+  {
+    "path": "records/qwen4/tier1/tp2n4096g0.json",
+    "sha256": "68a66820d4047082b58849a891d5e402e8e75946d1719885508064ad73103ad6",
+    "change": "M4 实测或构建记录，保留脱敏字段"
+  },
+  {
+    "path": "records/qwen4/tier1/tp2n4096g1.json",
+    "sha256": "58f6bf478fcc242f1edea41d41f5a283a29359bb111ec8b3461d21a91de7c84f",
+    "change": "M4 实测或构建记录，保留脱敏字段"
+  },
+  {
+    "path": "records/qwen4/weights.json",
+    "sha256": "cc36b8eacdfdaf213da3e476dfc3896d6b7686b423ae30cb1a04ba9b9a45d9d6",
+    "change": "M4 实测或构建记录，保留脱敏字段"
+  },
+  {
+    "path": "records/qwen4/whole/flashinfer.json",
+    "sha256": "f4ddf44cb94db84ba856cee54faaad252d23398bd0308f9eb0437b332c2510cd",
+    "change": "M4 实测或构建记录，保留脱敏字段"
+  },
+  {
+    "path": "records/qwen4/whole/qsa.json",
+    "sha256": "207f072580584ee0c26a47caed47779e13bbee071a7b7968d37750625903d580",
+    "change": "M4 实测或构建记录，保留脱敏字段"
+  },
+  {
+    "path": "records/qwen4/whole/tk.json",
+    "sha256": "1c09f20aaab78aee312fe8dcfd9aac7c9b4774ee62aa92e22a35c4b77eedb1ae",
+    "change": "M4 实测或构建记录，保留脱敏字段"
+  },
+  {
+    "path": "records/qwen4/whole/triton.json",
+    "sha256": "185bf6dbe2f2b840ddc07b4af587f43664fb41ad2c7374abe3fb6ee70a6fa51e",
+    "change": "M4 实测或构建记录，保留脱敏字段"
   }
 ]
