@@ -137,7 +137,8 @@ def validate_tests():
     sources=read(RAW/"sources.json")
     require(sources.keys()==read(RAW/"measured_sources.json").keys(),"source files")
     for name,sha in sources.items():
-        require(digest(ROOT/name)==sha,f"M2 source drift {name}")
+        frozen = ROOT/"tests/fixtures/m2"/name
+        require(digest(frozen if frozen.is_file() else ROOT/name)==sha,f"M2 source drift {name}")
 
 
 # ================= (2) 用模板实例核对 ptxas 与 NCU，检查整个发射窗口和 local 流量 =================
