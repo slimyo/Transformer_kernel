@@ -10,6 +10,7 @@
 
 namespace fd {
 using T=at::Tensor;
+cudaError_t naive(Params,cudaStream_t);
 template<int V,bool Meta,bool Byte>
 void checked(const T& q,const T& k,const T& v,const T& table,const T& lengths,
              T o,T po,T z,double sm,double ks,double vs,int64_t splits,int64_t policy) {
@@ -24,6 +25,7 @@ void checked(const T& q,const T& k,const T& v,const T& table,const T& lengths,
                 && h>0 && h*m<=65535 && hk>0 && h%hk==0 && h/hk<=16,"invalid B/M/GQA/D");
     TORCH_CHECK(k.size(0)>0 && k.size(0)<=INT32_MAX && k.size(3)==d &&
                 (ps==1 || ps==16 || ps==64),"invalid page shape");
+    if constexpr (V<0) TORCH_CHECK(ps==16 || ps==64,"E01 tiles require pages of 16 or 64");
     TORCH_CHECK(table.dim()==2 && table.size(0)==b && table.size(1)>0 &&
                 table.size(1)<=INT32_MAX/ps/32 && table.scalar_type()==at::kInt &&
                 lengths.dim()==1 && lengths.numel()==b && lengths.scalar_type()==at::kInt,
@@ -52,7 +54,8 @@ void checked(const T& q,const T& k,const T& v,const T& table,const T& lengths,
             auto* prop=at::cuda::getCurrentDeviceProperties();
             if (prop->major*10+prop->minor<89) policy=0;
         }
-        if constexpr (V==1) C10_CUDA_CHECK(run_v1(p,stream));
+        if constexpr (V<0) C10_CUDA_CHECK(naive(p,stream));
+        else if constexpr (V==1) C10_CUDA_CHECK(run_v1(p,stream));
         else C10_CUDA_CHECK(run_v2(p,policy,stream));
         C10_CUDA_KERNEL_LAUNCH_CHECK();
     }
@@ -70,6 +73,7 @@ void fp8(const T& q,const T& k,const T& v,const T& bt,const T& l,T o,T po,T z,do
 TORCH_LIBRARY_FRAGMENT(cute_flashdecoding,m) {
     const std::string args="(Tensor q, Tensor k_cache, Tensor v_cache, Tensor block_table, Tensor kv_lens, "
         "Tensor(a!) out, Tensor(b!) partial_o, Tensor(c!) partial_lse, float sm_scale, ";
+    m.def(("naive_e01"+args+"int num_splits) -> ()").c_str());
     for (std::string prefix:{"v1_","v2_"}) {
         m.def((prefix+"paged_decode_fwd"+args+"int num_splits) -> ()").c_str());
         m.def((prefix+"paged_decode_fp8_fwd"+args+"float k_scale, float v_scale, int num_splits) -> ()").c_str());
@@ -78,6 +82,7 @@ TORCH_LIBRARY_FRAGMENT(cute_flashdecoding,m) {
 }
 template<bool Meta>
 void bind(torch::Library& m) {
+    m.impl("naive_e01",&same<-1,Meta>);
     m.impl("v1_paged_decode_fwd",&same<1,Meta>);
     m.impl("v1_paged_decode_fp8_fwd",&fp8<1,Meta>);
     m.impl("v2_paged_decode_fwd",&same<2,Meta>);

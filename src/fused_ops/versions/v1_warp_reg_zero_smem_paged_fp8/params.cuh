@@ -27,6 +27,9 @@ struct Params {
     float eps,shift,ks,vs;
     bool gate_in,multi,round_norm,fp32_weight,fp8;
 };
+// 教学分解独立持有中间张量，正式 _out 路径完全不需要这些缓冲。
+struct Steps { void *q,*k,*v,*rotated; float *nq,*nk; uint8_t *k8,*v8; };
+void naive(Params,Steps,bool,int,cudaStream_t);
 void launch(Params p, bool half, int d, cudaStream_t s);
 void write_cache(Params p, bool half, int d, cudaStream_t s);
 } // namespace prep_v1

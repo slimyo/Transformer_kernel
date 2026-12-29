@@ -61,7 +61,7 @@ uint64_t axis_mask(Mask mask) {
 }
 
 // ================= (2) 预分配路径。所有地址来自参数，无设备分配或主机读取 CUDA 值 =================
-template<bool Meta>
+template<bool Meta,bool Learn=false>
 void out(const T& x,const T& wq,const T& wk,const T& pos,const T& table,const T& loc,
          T k,T v,T q,T gate,int64_t hq,bool has_gate,double eps,double shift,bool rounding,
          double ks,double vs,Mask mask,const Opt& kin,const Opt& vin) {
@@ -106,11 +106,22 @@ void out(const T& x,const T& wq,const T& wk,const T& pos,const T& table,const T&
         p.axes=axes; p.hq=hq; p.table_kind=table.scalar_type()==at::kFloat?0:(table.scalar_type()==BF?1:2);
         p.eps=eps; p.shift=shift; p.gate_in=has_gate; p.multi=pos.dim()==2;
         p.round_norm=rounding; p.fp32_weight=wq.scalar_type()==at::kFloat;
-        launch(p,x.scalar_type()==Half,d,c10::cuda::getCurrentCUDAStream());
+        if constexpr (Learn) {
+            // 仅教学版本显式保存拆头、归一化、旋转与量化结果。中间张量的分配和发射在同一流。
+            auto mid=[&](){return at::empty({n,hk,d},x.options());};
+            auto qr=at::empty_like(q),kr=mid(),vr=mid(),rot=mid();
+            auto nq=at::empty_like(q,x.options().dtype(at::kFloat));
+            auto nk=at::empty_like(kr,x.options().dtype(at::kFloat));
+            auto k8=at::empty({p.fp8?n:0,hk,d},x.options().dtype(at::kByte));
+            auto v8=at::empty_like(k8);
+            Steps tmp{qr.data_ptr(),kr.data_ptr(),vr.data_ptr(),rot.data_ptr(),nq.data_ptr<float>(),
+                      nk.data_ptr<float>(),k8.data_ptr<uint8_t>(),v8.data_ptr<uint8_t>()};
+            naive(p,tmp,x.scalar_type()==Half,d,c10::cuda::getCurrentCUDAStream());
+        } else launch(p,x.scalar_type()==Half,d,c10::cuda::getCurrentCUDAStream());
         C10_CUDA_KERNEL_LAUNCH_CHECK();
     }
 }
-template<bool Meta>
+template<bool Meta,bool Learn=false>
 std::tuple<T,T> alloc(const T& x,const T& wq,const T& wk,const T& pos,const T& table,const T& loc,
     T k,T v,int64_t hq,bool g,double eps,double shift,bool rounding,double ks,double vs,
     Mask mask,const Opt& kin,const Opt& vin) {
@@ -118,7 +129,7 @@ std::tuple<T,T> alloc(const T& x,const T& wq,const T& wk,const T& pos,const T& t
     TORCH_CHECK(hq>0 && hq<=65535 && x.size(1)>=(1+int(g))*hq*k.size(-1),"invalid Q width");
     auto q=at::empty({x.size(0),hq,k.size(-1)},x.options());
     auto gate=at::empty({x.size(0),g?hq:0,k.size(-1)},x.options());
-    out<Meta>(x,wq,wk,pos,table,loc,k,v,q,gate,hq,g,eps,shift,rounding,ks,vs,mask,kin,vin);
+    out<Meta,Learn>(x,wq,wk,pos,table,loc,k,v,q,gate,hq,g,eps,shift,rounding,ks,vs,mask,kin,vin);
     return {q,gate};
 }
 
@@ -143,6 +154,7 @@ TORCH_LIBRARY_FRAGMENT(transformer_kernel,m) {
         "Tensor out_cache_loc, Tensor(a!) k_cache, Tensor(b!) v_cache, ";
     std::string suffix="int hq, bool has_gate=True, float eps=1e-6, float weight_shift=1., bool round_norm=True, "
         "float k_scale=1., float v_scale=1., int? axis_mask=None, Tensor? k_src=None, Tensor? v_src=None)";
+    m.def(("naive_append("+inputs+suffix+" -> (Tensor, Tensor)").c_str());
     m.def(("append_v1("+inputs+suffix+" -> (Tensor, Tensor)").c_str());
     m.def(("fused_qk_rmsnorm_mrope_paged_kv_quant_append_out("+inputs+
             "Tensor(c!) q_out, Tensor(d!) gate_out, "+suffix+" -> ()").c_str());
@@ -151,8 +163,9 @@ TORCH_LIBRARY_FRAGMENT(transformer_kernel,m) {
 }
 template<bool Meta>
 void bind(torch::Library& m) {
-    m.impl("append_v1",&alloc<Meta>);
-    m.impl("fused_qk_rmsnorm_mrope_paged_kv_quant_append_out",&out<Meta>);
+    m.impl("naive_append",&alloc<Meta,true>);
+    m.impl("append_v1",&alloc<Meta,false>);
+    m.impl("fused_qk_rmsnorm_mrope_paged_kv_quant_append_out",&out<Meta,false>);
     m.impl("append_cache",&cache<Meta>);
 }
 TORCH_LIBRARY_IMPL(transformer_kernel,CUDA,m) { bind<false>(m); }
