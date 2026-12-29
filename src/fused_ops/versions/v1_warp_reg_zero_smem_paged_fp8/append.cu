@@ -1,7 +1,7 @@
 // Warp 寄存器版 QK RMSNorm、NeoX M-RoPE、Gate 和 paged KV 追加。
 // 每个 warp 的 32 个 lane 共享一个 head，D128 / D256 各占 4 / 8 个元素。
 // 不使用跨 warp 同步。另保留独立的 C++ 追加路径，供 SGLang 两条基线公平共用。
-// sm_120 Qwen4 对齐路径实测，BF16 和 FP8 池都用 35 个寄存器，静态和动态共享内存均为 0 B。 详见 doc/M3.md。
+// sm_120 Qwen4 对齐路径实测，BF16 / FP8 池各用 32 / 36 个寄存器，静态和动态共享内存均为 0 B。 详见 doc/M3.md。
 #include "params.cuh"
 #include <cuda_fp8.h>
 #include <cuda_bf16.h>
@@ -126,37 +126,32 @@ __global__ __launch_bounds__(128,4) void qwen_append(Params p) {
     using Vec=Pack<T,8>;
     constexpr int H=8*HK;
     const int id=blockIdx.x*(blockDim.x/32)+threadIdx.x/32;
-    const int t=id/(H+2*HK), column=id%(H+2*HK), lane=threadIdx.x&31;
-    // E49。K 还要查物理槽、旋转并量化。先给 K 分配低编号的 warp，再分 V 和 Q。
-    // 这里只改变任务枚举顺序。不能假设不同 CTA 的实际执行顺序。
-    const int h=column<2*HK ? H+column : column-2*HK;
+    const int t=id/(H+2*HK), h=id%(H+2*HK), lane=threadIdx.x&31;
     if (t>=p.n) return;
     bool q=h<H, v=h>=H+HK;
     int kv=h&(HK-1);
-    // 位置和槽位都是独立的间接读取。先取位置，允许查旋转表与 K/V 槽的校验重叠。
-    const int axis=(p.axes>>(2*lane))&3;
-    const int64_t pos=v ? -1 : p.pos(axis*p.n+t);
-    int64_t slot=q?0:p.loc(t);
     Row row=q?p.x:(v?p.v:p.k);
     // 向量内第 j 列归 lane*8+j。头距 Q 为 2D、K/V 为 D。读取 slot 与读向量无依赖。
     int64_t off=int64_t(t)*row.stride+(q?h*512:kv*256)+lane*8;
     auto* ptr=reinterpret_cast<const Vec*>(static_cast<const T*>(row.p)+off);
     auto x=*ptr;
-    const bool valid=slot>=0 && slot<p.capacity;
-    int64_t cache=valid?(slot*HK+kv)*256+lane*8:0;
+    int64_t slot=q?0:p.loc(t);
+    if (!q && (slot<0 || slot>=p.capacity)) return;
+    int64_t cache=(slot*HK+kv)*256+lane*8;
     if (v) {
-        if (valid) put(p.vp,cache,x,Byte,p.vs);
+        put(p.vp,cache,x,Byte,p.vs);
         return;
     }
     int64_t out=(int64_t(t)*H+h)*256+lane*8;
+    if (q) put(p.gate,out,ptr[32],false,1.f);
     auto wt=reinterpret_cast<const Vec*>(q?p.wq:p.wk)[lane];
     // (1) 一条 lane 只查自己负责的一对频率，两个 BF16 共享一个 32-bit shuffle。
+    int axis=(p.axes>>(2*lane))&3;
+    int64_t pos=p.pos(axis*p.n+t);
     auto* table=static_cast<const uint16_t*>(p.table);
     uint32_t cs=0x3f80u;                       // 越界取单位旋转 (1,0)
     if (pos>=0 && pos<p.max_pos)
         cs=unsigned(table[pos*64+lane])|(unsigned(table[pos*64+lane+32])<<16);
-    if (q) put(p.gate,out,ptr[32],false,1.f);
-    else if (!valid) return;                  // 整个 K warp 无写者，尚未执行 shuffle
     // (2) 保持原逐列平方和顺序，先舍入到 BF16。用四个槽表示八列，缩短中间值寿命。
     float sum=0.f;
     #pragma unroll
