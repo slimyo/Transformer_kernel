@@ -4,7 +4,7 @@
 #include "online.cuh"
 #include "../v2_sm120_fp8_tc_mtp_varlen/native.cuh"
 namespace fd {
-template<int D,bool Byte,bool BF,int Rows,int Warps,int Policy>
+template<int D,bool Byte,bool BF,int Rows,int Warps,int Policy,bool Whole>
 __global__ __launch_bounds__(Warps*32,1) void stage1(Params p) {
 #if defined(__CUDA_ARCH__) && __CUDA_ARCH__ < 890
     // 主机在 sm_80 上直接派发 Policy=0。废弃的低精度实例不引用 Ada MMA。
@@ -36,7 +36,14 @@ __global__ __launch_bounds__(Warps*32,1) void stage1(Params p) {
     auto request=[&](int pos,bool is_v) {
         CUTE_UNROLL
         for (int j=0;j<C;++j)
-            if (pos<end) (is_v?v(j):k(j)).fetch(p,b,head,pos+16*j,len,is_v);
+            if (pos<end) {
+                T dst=is_v?v(j):k(j);
+                int start=pos+16*j;
+                if constexpr (Whole) {
+                    if (start+16<=len) dst.full_tile(p,b,head,start,is_v);
+                    else dst.fetch(p,b,head,start,len,is_v);
+                } else dst.fetch(p,b,head,start,len,is_v);
+            }
         cp_async_fence();                      // 空尾组照常提交，wait<1> 的相对位置固定
     };
     request(begin,false);
@@ -85,16 +92,16 @@ __global__ __launch_bounds__(Warps*32,1) void stage1(Params p) {
                               reinterpret_cast<float*>(storage+Bytes),o,m,l,P8?1.f/448.f:1.f);
 }
 
-template<int D,bool Byte,bool BF,int Rows,int W,int Policy=0>
+template<int D,bool Byte,bool BF,int Rows,int W,int Policy=0,bool Whole=false>
 cudaError_t start(Params p,cudaStream_t stream) {
     constexpr int tile=W*(Policy==2?32:16);
     constexpr int bytes=tile*D*(Byte?2:4)+Rows*8*(D*2+4);
     if constexpr (bytes>49152) {
-        auto rc=cudaFuncSetAttribute(stage1<D,Byte,BF,Rows,W,Policy>,cudaFuncAttributeMaxDynamicSharedMemorySize,bytes);
+        auto rc=cudaFuncSetAttribute(stage1<D,Byte,BF,Rows,W,Policy,Whole>,cudaFuncAttributeMaxDynamicSharedMemorySize,bytes);
         if (rc!=cudaSuccess) return rc;
     }
     dim3 grid(p.b*p.splits,p.hk,(p.group*p.m+15)/16);
-    stage1<D,Byte,BF,Rows,W,Policy><<<grid,32*W,bytes,stream>>>(p);
+    stage1<D,Byte,BF,Rows,W,Policy,Whole><<<grid,32*W,bytes,stream>>>(p);
     auto rc=cudaGetLastError();
     return rc!=cudaSuccess || p.splits==1 ? rc : merge(p,tile,stream);
 }

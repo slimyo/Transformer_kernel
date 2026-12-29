@@ -80,6 +80,41 @@ struct Tile {
                 *reinterpret_cast<const uint128_t*>(ptr),*reinterpret_cast<uint128_t*>(&s(r,c)),valid);
         }
     }
+    // ================= 整块路径。每个 warp 的 16 行都可见，尾块仍走逐行保护 =================
+    FD_INLINE void full_tile(Params const& p,int b,int head,int start,bool v) const {
+        int lane=threadIdx.x&31;
+        constexpr int Columns=D/Vec;
+        int c=lane%Columns*Vec;
+        auto* src=static_cast<const E*>(v?p.v:p.k);
+        auto* table=p.table+int64_t(b)*p.cols;
+        auto sm=tensor();
+        if (p.ps==1) {
+            // 逻辑 16 行的表项同一条指令读完。上下半个 warp 读相同 16 项。
+            int page=table[start+(lane&15)];
+            #pragma unroll 4
+            for (int i=0;i<16;i+=32/Columns) {
+                int r=i+lane/Columns;
+                int physical=__shfl_sync(0xffffffffu,page,r);
+                bool valid=unsigned(physical)<unsigned(p.pages);
+                auto* ptr=src+(valid?(int64_t(physical)*p.hk+head)*D+c:0);
+                SM80_CP_ASYNC_CACHEGLOBAL_ZFILL<uint128_t>::copy(
+                    *reinterpret_cast<const uint128_t*>(ptr),*reinterpret_cast<uint128_t*>(&sm(r,c)),valid);
+            }
+        } else {
+            // ps=16 或 64。整块只校验一个页号，行内步长 Hkv*D 无需重复查表和除法。
+            int page=table[start>>(p.ps==16?4:6)];
+            bool valid=unsigned(page)<unsigned(p.pages);
+            int64_t row=int64_t(page)*p.ps+(start&(p.ps-1));
+            int64_t offset=(row*p.hk+head)*D+c;
+            CUTE_UNROLL
+            for (int i=0;i<16;i+=32/Columns) {
+                int r=i+lane/Columns;
+                auto* ptr=src+(valid?offset+int64_t(r)*p.hk*D:0);
+                SM80_CP_ASYNC_CACHEGLOBAL_ZFILL<uint128_t>::copy(
+                    *reinterpret_cast<const uint128_t*>(ptr),*reinterpret_cast<uint128_t*>(&sm(r,c)),valid);
+            }
+        }
+    }
     template<bool Trans>
     FD_INLINE void matrix(int step,uint32_t (&b)[4]) const {
         // x4 装入两个连续 n8。地址提供者按行 0..15 分两组，返回寄存器按 g、t 分区。

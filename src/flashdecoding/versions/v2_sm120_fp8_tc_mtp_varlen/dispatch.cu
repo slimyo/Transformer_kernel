@@ -8,10 +8,14 @@ cudaError_t fp8_v2(Params p,int policy,cudaStream_t s) {
     // 在不支持 FP8 的设备上，外部 dispatcher 把 policy 归零。
     if (policy==1) return start<D,true,false,Rows,4,1>(p,s);
     if (policy==2) return start<D,true,false,Rows,4,2>(p,s);
+    if constexpr (Rows==1 && D==256) return start<256,true,false,1,4,0,true>(p,s);
     if constexpr (D==128) return run_v1(p,s);
     else return start<256,true,false,Rows,4>(p,s);
 }
 cudaError_t run_v2(Params p,int policy,cudaStream_t s) {
+    // 单查询 D256 的整块把地址检查提到向量循环外。保留多查询原布局以限制寄存器。
+    if (!p.fp8 && !p.half && p.d==256 && p.group*p.m<=8)
+        return start<256,false,true,1,2,0,true>(p,s);
     if (!p.fp8) return run_v1(p,s);
     bool wide=p.group*p.m>8;
     if (p.d==128) return wide?fp8_v2<128,2>(p,policy,s):fp8_v2<128,1>(p,policy,s);
