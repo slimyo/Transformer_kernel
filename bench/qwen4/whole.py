@@ -61,6 +61,9 @@ def main():
                                                         repo/"python"])))
         os.execve(sys.executable, [sys.executable, "-B", *sys.argv], env)
     assert args.route == os.environ["TK_Q4_ROUTE"]
+    # 仅单请求、最多 8192 token。为四条路线设同样的 FlashInfer 预算，
+    # 将未使用的默认 384 MiB 空间让给整段 Prefill 的 PLE 临时张量。
+    os.environ["SGLANG_FLASHINFER_WORKSPACE_SIZE"] = str(64 << 20)
     import sglang
     from transformers import AutoTokenizer
     assert Path(sglang.__file__).resolve().is_relative_to(repo)
@@ -76,6 +79,7 @@ def main():
     if args.route != "qsa":
         config.update(page_size=1, kv_cache_dtype="bf16")
     result = dict(route=args.route, config=config, started=time.time(), cases=[],
+                  flashinfer_workspace=int(os.environ["SGLANG_FLASHINFER_WORKSPACE_SIZE"]),
                   sglang=subprocess.check_output(["git", "-C", repo, "rev-parse", "HEAD"],
                                                  text=True).strip())
     engine = sglang.Engine(model_path=model, **config)
