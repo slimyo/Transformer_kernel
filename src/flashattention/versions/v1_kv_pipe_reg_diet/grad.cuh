@@ -2,7 +2,7 @@
 // D64 BF16 反向内循环。保留 FP32 的 L2、delta、dQacc 与 MMA 累加。
 // v0 同时保留 P 和 dP 的 64 个 FP32，v1 只给它们一份 32 槽的 acc。
 // v2 复用本文件，仅改变区间与归并。4K 资源和负例见 ../../EVOLUTION.md。
-#include "api.cuh"
+#include "dq_transfer.cuh"
 #include "../v0_e06_baseline/tiles.cuh"
 namespace fa_v1 {
 using namespace fa;
@@ -47,7 +47,7 @@ DEV void atomic_dq(Acc const& ds, Tile scratch, Tile sK, BF* pair_storage,
 // ================= 一份固定左操作数 + 一对可预取的右操作数 =================
 template<bool KV, bool Fused, bool Causal, class Finish>
 DEV void grad_scan(Inputs a, Grad g, BF* sm, float* stats, int block,
-                   int first, int last, Finish finish) {
+                   int first, int last, Transfer<KV> const& maps, Finish finish) {
     static_assert(!Fused || KV);
     size_t b=blockIdx.y;
     int own=KV ? a.nk : a.nq, other=KV ? a.nq : a.nk;
@@ -55,18 +55,24 @@ DEV void grad_scan(Inputs a, Grad g, BF* sm, float* stats, int block,
     auto tile=[&](int i) { return shared_tile(sm+i*M*D); };
     auto coord=coordinates(threadIdx.x);
     auto left=tile(0), right=tile(1);
+    constexpr bool Tma=!KV && HasTma;
+    Bulk bulk{reinterpret_cast<uint64_t*>(stats),sm};
     auto slot=[&](int j) {
-        // dQ 的第一、第二次预取落到槽对 1、2。Q/dO 装入寄存器后才回绕到槽对 0。
-        if constexpr (!KV) return 2*((j-first+1)%3);
-        return (Fused ? 2 : 0) + 2*(j&1);
+        if constexpr (Tma) return 2*((j-first+1)&1);
+        return (Fused ? 2 : 0)+2*(j&1);
     };
     auto l2=a.l2+b*a.nq;
     auto delta=g.delta+b*a.nq;
     // ================= 序言。dQ 固定 Q/dO，dKV 固定 K/V，均常驻 A 片段 =================
-    stage(global_tile(KV?a.k:a.q,b,own,block),left,own-base);
-    if constexpr (!KV) cp_async_fence();        // Q 独立先行，允许先装载 rQ
-    stage(global_tile(KV?a.v:g.go,b,own,block),right,own-base);
-    cp_async_fence();
+    if constexpr (Tma) {
+        bulk.initialize();
+        bulk.issue(maps.q,maps.go,block,0);
+        bulk.issue(maps.k,maps.v,first,1);       // 每个有效的 dQ 分段至少覆盖一块 K/V
+    } else {
+        stage(global_tile(KV?a.k:a.q,b,own,block),left,own-base);
+        stage(global_tile(KV?a.v:g.go,b,own,block),right,own-base);
+        cp_async_fence();
+    }
     float row_l[2], row_d[2];
     if constexpr (!KV) {
         CUTE_UNROLL
@@ -88,27 +94,24 @@ DEV void grad_scan(Inputs a, Grad g, BF* sm, float* stats, int block,
         }
         cp_async_fence();
     };
-    if constexpr (!KV) {
-        fetch(first);
-        cp_async_wait<2>();                     // 只等 Q，dO 和 K0/V0 仍可在途
-    } else cp_async_wait<0>();                 // dKV 保持原有固定 K/V 的等待顺序
-    __syncthreads();                            // Q 或 K/V 可见，同时固定槽在读前不被覆盖
-    auto rX=load_left(left);                    // A ((2,2,2),1,4)
-    if constexpr (!KV) {
-        fetch(first+1);
-        cp_async_wait<2>();                     // dO 已到达，K0/V0 和 K1/V1 在途
-        __syncthreads();                        // 所有 warp 读完 Q 且可安全消费 dO
-    }
-    auto rY=load_left(right);                   // A ((2,2,2),1,4)
-    __syncthreads();                            // 确认所有 A 已常驻，释放 V 或两块初始缓冲供覆盖
+    if constexpr (Tma) bulk.wait(0);             // Q、dO 完整可读，K0/V0 仍可在途
+    else cp_async_wait<0>();                   // 旧架构与 dKV 等待固定矩阵
+    __syncthreads();                            // 固定槽已发布，任何线程都不能提前覆盖它
+    auto rX=load_left(left), rY=load_left(right); // 两个 A ((2,2,2),1,4)
+    __syncthreads();                            // 所有 A 已常驻，允许固定槽被后续 tile 复用
 
     auto grad=accumulator(), dv=accumulator();   // C ((2,2),1,8)，dQ 分支的 dv 在编译期消失
-    if constexpr (KV) if (first<last) fetch(first);
+    if constexpr (!Tma) if (first<last) fetch(first);
     for (int j=first; j<last; ++j) {
-        cp_async_wait<KV ? 0 : 1>();            // dQ 只等当前 K/V，保留下一组在途
-        __syncthreads();                        // 发布当前槽，并保证旧的 float2 合并读完成后才覆盖它
-        if constexpr (KV) { if (j+1<last) fetch(j+1); }
-        else fetch(j+2);                        // 空组也提交，wait<1> 的编号不随尾块改变
+        if constexpr (Tma) {
+            bulk.wait(j-first+1);               // 等待当前 K/V 的全部字节
+            cuda::ptx::fence_proxy_async(cuda::ptx::space_shared);
+        } else cp_async_wait<0>();             // 等本组矩阵与统计量
+        __syncthreads();                        // 当前槽可见，旧槽和 float2 合并读均已完成
+        if (j+1<last) {
+            if constexpr (Tma) bulk.issue(maps.k,maps.v,j+1,slot(j+1)/2);
+            else fetch(j+1);
+        }
         auto sx=tile(slot(j)), sy=tile(slot(j)+1);
         auto acc=accumulator();
         // (1) 先重算 S。KV 的 (row,col) 是 (key,query)，dQ 则是 (query,key)。

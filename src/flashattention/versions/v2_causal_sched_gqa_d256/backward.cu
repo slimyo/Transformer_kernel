@@ -6,9 +6,10 @@ namespace fa_v2 {
 using namespace fa;
 // ================= (1) 沿用 v1 的 delta 与清零，(2) 只替换扫描范围和输出地址 =================
 template<bool KV, bool Fused>
-__global__ __launch_bounds__(128,2) void flash_grad_paired(Inputs a, Grad g, float* workspace) {
-    __shared__ __align__(128) BF sm[((Fused || !KV)?6:4)*M*D];
-    extern __shared__ float stats[];             // 当前和下一组 L2 / delta，各 2×64 FP32
+__global__ __launch_bounds__(128,2) void flash_grad_paired(Inputs a, Grad g, float* workspace,
+        const __grid_constant__ fa_v1::Transfer<KV> maps) {
+    __shared__ __align__(1024) BF sm[(Fused?6:4)*M*D];
+    extern __shared__ __align__(16) float stats[];             // 当前和下一组 L2 / delta，各 2×64 FP32
     auto s=map<BwdParts,KV>(a.nq/M,blockIdx.x);
     size_t stride=size_t(a.b)*a.nq*D;
     auto dst=[&](int plane) {
@@ -16,7 +17,7 @@ __global__ __launch_bounds__(128,2) void flash_grad_paired(Inputs a, Grad g, flo
         auto t=global_tile(base,blockIdx.y,a.nq,s.block);
         return Mma<M>{}.get_slice(threadIdx.x).partition_C(t); // C ((2,2),1,8)
     };
-    fa_v1::grad_scan<KV,Fused,true>(a,g,sm,stats,s.block,s.first,s.last,
+    fa_v1::grad_scan<KV,Fused,true>(a,g,sm,stats,s.block,s.first,s.last,maps,
         [&](auto const& grad, auto const& dv) {
             copy(grad,dst(KV?0:2));
             if constexpr (KV) copy(dv,dst(1));
@@ -60,13 +61,15 @@ cudaError_t backward(Inputs a, Grad g, float* workspace, cudaStream_t s) {
     if (g.dqacc) {
         if (auto rc=cudaFuncSetAttribute(flash_grad_paired<true,true>,
                 cudaFuncAttributeMaxDynamicSharedMemorySize,1024)) return rc;
-        flash_grad_paired<true,true><<<grid,128,1024,s>>>(a,g,workspace);
+        flash_grad_paired<true,true><<<grid,128,1024,s>>>(a,g,workspace,{});
         if (auto rc=cudaGetLastError()) return rc;
         merge_grads<true><<<merge,128,0,s>>>(a,g,workspace);
     } else {
-        flash_grad_paired<true,false><<<grid,128,1024,s>>>(a,g,workspace);
+        flash_grad_paired<true,false><<<grid,128,1024,s>>>(a,g,workspace,{});
         if (auto rc=cudaGetLastError()) return rc;
-        flash_grad_paired<false,false><<<grid,128,0,s>>>(a,g,workspace);
+        fa_v1::Maps maps{};
+        if (auto rc=fa_v1::encode(a,g,maps)) return rc;
+        flash_grad_paired<false,false><<<grid,128,16,s>>>(a,g,workspace,maps);
         if (auto rc=cudaGetLastError()) return rc;
         merge_grads<false><<<merge,128,0,s>>>(a,g,workspace);
     }

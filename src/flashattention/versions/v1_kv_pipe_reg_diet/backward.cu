@@ -21,13 +21,14 @@ __global__ __launch_bounds__(128,4) void flash_bwd_preprocess(Inputs a, Grad g) 
 
 // ================= (2) 固定左操作数与梯度共享同一分区，细节见 grad.cuh =================
 template<bool KV, bool Fused, bool Causal>
-__global__ __launch_bounds__(128,2) void flash_grad(Inputs a, Grad g) {
-    __shared__ __align__(128) BF sm[((Fused || !KV)?6:4)*M*D];
-    extern __shared__ float stats[];   // KV 另需两组统计量，1 KiB 动态区避开 48 KiB 静态上限
+__global__ __launch_bounds__(128,2) void flash_grad(Inputs a, Grad g,
+        const __grid_constant__ Transfer<KV> maps) {
+    __shared__ __align__(1024) BF sm[(Fused?6:4)*M*D];
+    extern __shared__ __align__(16) float stats[];   // KV 另需两组统计量，1 KiB 动态区避开 48 KiB 静态上限
     int block=blockIdx.x;
     int first=KV && Causal ? block : 0;
     int end=KV ? a.nq : (Causal ? min(a.nk,(block+1)*M) : a.nk);
-    grad_scan<KV,Fused,Causal>(a,g,sm,stats,block,first,(end+N-1)/N,
+    grad_scan<KV,Fused,Causal>(a,g,sm,stats,block,first,(end+N-1)/N,maps,
         [&](auto const& grad, auto const& dv) {
             if constexpr (KV) {
                 store(g.dk,blockIdx.y,a.nk,block,grad);
@@ -60,13 +61,15 @@ cudaError_t launch(Inputs a, Grad g, cudaStream_t s) {
     if (g.dqacc) {
         if (auto rc=cudaFuncSetAttribute(flash_grad<true,true,Causal>,
                   cudaFuncAttributeMaxDynamicSharedMemorySize,1024)) return rc;
-        flash_grad<true,true,Causal><<<kgrid,Threads,1024,s>>>(a,g);
+        flash_grad<true,true,Causal><<<kgrid,Threads,1024,s>>>(a,g,{});
         if (auto rc=cudaGetLastError()) return rc;
         flash_bwd_postprocess<<<dim3((a.nq+15)/16,a.b),Threads,0,s>>>(a,g);
     } else {
-        flash_grad<true,false,Causal><<<kgrid,Threads,1024,s>>>(a,g);
+        flash_grad<true,false,Causal><<<kgrid,Threads,1024,s>>>(a,g,{});
         if (auto rc=cudaGetLastError()) return rc;
-        flash_grad<false,false,Causal><<<qgrid,Threads,0,s>>>(a,g);
+        Maps maps{};
+        if (auto rc=encode(a,g,maps)) return rc;
+        flash_grad<false,false,Causal><<<qgrid,Threads,16,s>>>(a,g,maps);
     }
     return cudaGetLastError();
 }
