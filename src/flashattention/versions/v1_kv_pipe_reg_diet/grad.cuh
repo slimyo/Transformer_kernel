@@ -64,6 +64,7 @@ DEV void grad_scan(Inputs a, Grad g, BF* sm, float* stats, int block,
     auto delta=g.delta+b*a.nq;
     // ================= 序言。dQ 固定 Q/dO，dKV 固定 K/V，均常驻 A 片段 =================
     stage(global_tile(KV?a.k:a.q,b,own,block),left,own-base);
+    if constexpr (!KV) cp_async_fence();        // Q 独立先行，允许先装载 rQ
     stage(global_tile(KV?a.v:g.go,b,own,block),right,own-base);
     cp_async_fence();
     float row_l[2], row_d[2];
@@ -89,11 +90,16 @@ DEV void grad_scan(Inputs a, Grad g, BF* sm, float* stats, int block,
     };
     if constexpr (!KV) {
         fetch(first);
-        fetch(first+1);
-        cp_async_wait<2>();                     // Q、dO 先完成，允许两组 K/V 与寄存器装载重叠
+        cp_async_wait<2>();                     // 只等 Q，dO 和 K0/V0 仍可在途
     } else cp_async_wait<0>();                 // dKV 保持原有固定 K/V 的等待顺序
-    __syncthreads();                            // 发布两个 tile，让全体消费者在读完之前独占它们
-    auto rX=load_left(left), rY=load_left(right); // 两个 A ((2,2,2),1,4)
+    __syncthreads();                            // Q 或 K/V 可见，同时固定槽在读前不被覆盖
+    auto rX=load_left(left);                    // A ((2,2,2),1,4)
+    if constexpr (!KV) {
+        fetch(first+1);
+        cp_async_wait<2>();                     // dO 已到达，K0/V0 和 K1/V1 在途
+        __syncthreads();                        // 所有 warp 读完 Q 且可安全消费 dO
+    }
+    auto rY=load_left(right);                   // A ((2,2,2),1,4)
     __syncthreads();                            // 确认所有 A 已常驻，释放 V 或两块初始缓冲供覆盖
 
     auto grad=accumulator(), dv=accumulator();   // C ((2,2),1,8)，dQ 分支的 dv 在编译期消失
