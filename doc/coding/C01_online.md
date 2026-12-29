@@ -2,6 +2,8 @@
 
 [学习目录](../START.md)　·　[本章概念](../study/S01_online.md)　·　[下一章](../study/S02_forward.md)
 
+**版本导航**　从一行递推到分段合并。下文先复原早期实现，再沿本章末尾的版本推演核对最终代码。
+
 ## 1 先运行一个会拆穿错误实现的例子
 
 本篇从 CPU 小函数走到 GPU 状态更新。目标是能给每个变量写清单位，知道调试时应该先打印什么。后续命令默认在项目根目录执行。
@@ -129,3 +131,43 @@ for i in range(0, q.size(1), 512):
 ---
 
 [学习目录](../START.md)　·　[本章概念](../study/S01_online.md)　·　[下一章](../study/S02_forward.md)
+
+## 版本推演 · 从一行递推到分段合并
+
+先在 E01 找到更新顺序。只有线程 0 扫完该块全部分数后，其他线程才能用新的 alpha 调整旧分子。
+
+[decode.cu 第 75–86 行](../../src/flashdecoding/versions/naive_e01/decode.cu#L75-L86)
+
+```cpp
+__syncthreads();                        // 四个 warp 已发布打分，允许 tid 0 覆盖成概率
+// (4) 只让一个线程做在线更新。自然指数与自然对数成对使用。
+if (!tid) {
+    float next=peak;
+    for (int r=0;r<valid;++r) next=fmaxf(next,prob[r]);
+    alpha=expf(peak-next);
+    float sum=0.f;
+    for (int r=0;r<valid;++r) { prob[r]=expf(prob[r]-next); sum+=prob[r]; }
+    peak=next;
+    den=den*alpha+sum;
+}
+__syncthreads();                        // 概率和旧分子乘子属于同一轮，禁止混读
+```
+
+换到 v1 的第二阶段。每个 warp 处理每四段中的一段，读取前面已归一化的 O。试把上面的 4 与 0 两行代入，x、y 代表同一个权重下两个相邻输出列。
+
+[merge.cu 第 17–26 行](../../src/flashdecoding/versions/v1_conflict_free_bf16_tc/merge.cu#L17-L26)
+
+```cpp
+float sum=0.f,x=0.f,y=0.f;
+// (2) 归一化的 O_s 需乘 2^(z_s-max z)，空段为 -inf，不能对空行做 -inf - -inf。
+for (int s=warp;s<part.count;s+=4) {
+    float z=p.lse[base+s];
+    float w=z==-INFINITY?0.f:exp2f(z-hi);
+    float2 a=*reinterpret_cast<float2 const*>(p.po+(base+s)*D+d);
+    sum+=w;
+    x+=w*a.x;
+    y+=w*a.y;
+}
+```
+
+最后看 [v2 调度](../../src/flashdecoding/versions/v2_sm120_fp8_tc_mtp_varlen/schedule.cuh)。它改变能读哪些段，保持合并公式不变。排查错误时先打印逻辑段号和 z，与 CPU 对齐，再对比每列分子。若只有 FP8 结果恰好差一个固定倍数，优先检查 V 的比例施加了几次。

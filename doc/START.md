@@ -18,6 +18,10 @@
 
 时间紧就按 [设计](DESIGN.md) → [解码](DECODE_OPT.md) → [面试](INTERVIEW.md) 读。准备改代码时先跑 `bash scripts/offline.sh`，设置好 `CUTLASS_INC` 后运行 `bash scripts/check_layout.sh`，再按下表找具体实现。
 
+## 从算子走到 Qwen4
+
+先用 [三栈与整模表](M4.md) 确定要解释的差异。回到 [第七章](study/S07_fusion.md) 画 rank 0 的一行交错投影，在 [第四章](study/S04_decode.md) 标出新槽和历史段，最后沿 [第八章代码](coding/C08_bench.md) 找到计时的起止位置。只看 10 层局部投影会漏掉通信和 30 层 GDN。要解释整模毫秒数，请把页表适配、调度器与稀疏语义也列在白板上。
+
 ## 八章，两种读法
 
 | 先推导 | 再跟源码 | 合上文档后应能做到 |

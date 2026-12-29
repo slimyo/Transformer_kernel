@@ -2,6 +2,8 @@
 
 [学习目录](../START.md)　·　[本章概念](../study/S03_backward.md)　·　[下一章](../study/S04_decode.md)
 
+**版本导航**　反向的所有权交换与异步到达。下文先复原早期实现，再沿本章末尾的版本推演核对最终代码。
+
 ## 1 用不可见列检查梯度
 
 本篇要跟踪不同反向路径如何共享前向保存的状态。先把上篇的 70×130 变成可求导输入。在[编译完成](../BUILD.md)的环境中运行。
@@ -211,3 +213,50 @@ python3 -B tests/flash_api.py --dsl   # 已安装 CuTe DSL 时
 ---
 
 [学习目录](../START.md)　·　[本章概念](../study/S03_backward.md)　·　[下一章](../study/S04_decode.md)
+
+## 版本推演 · 反向的所有权交换与异步到达
+
+沿 v0 的分离与融合两条分支读完，再到 v1 的 `atomic_dq`。第一道屏障之前的读者是 Q 和 dO 的使用者，之后的读者要按转置视图消费 dS。
+
+[grad.cuh 第 17–28 行](../../src/flashattention/versions/v1_kv_pipe_reg_diet/grad.cuh#L17-L28)
+
+```cpp
+// (1) dSᵀ 的行归 key warp。先按 C 写，再以转置视图和 ldmatrix.trans 交给 query warp。
+auto thr=Mma<64>{}.get_slice(threadIdx.x);
+copy(ds,thr.partition_C(scratch));
+__syncthreads();                            // 发布跨 warp 的 dS，同时等所有 warp 读完 Q、dO
+auto rDS=load_left(transpose_view(scratch),LdAT{}); // A ((2,2,2),1,4)
+auto part=accumulator();                    // C ((2,2),1,8)，每线程 16 个连续列对
+mma_step(part,rDS,transpose_view(sK),LdBT{});
+// (2) 一对 8 KiB 的 Q、dO 槽正好容纳 64×64 FP32。bit[1:4) ^= bit[6:9)，
+// 同行的 float2 不拆开。先并入 1/sqrt(64)，从而取消最终单独的缩放发射。
+// 逻辑 shape=(64,64)，stride=(64,1)。异或的输入位是行号低三位，地址单位为 FP32。
+auto layout=composition(Swizzle<3,1,5>{},Layout<Block<64>,Stride<_64,_1>>{});
+auto s=make_tensor(make_smem_ptr(reinterpret_cast<float*>(pair_storage)),layout);
+```
+
+按行 r=3、列 c=0 与 32 手算。行首为 192，异或 6 后字地址是 198 与 230，模 32 都得到 6。下一列都映射到 7。先画 256 B 行，再按具体指令切 128 B 子事务，才能断言是否需要两次服务。
+
+[dq_transfer.cuh 第 64–72 行](../../src/flashattention/versions/v1_kv_pipe_reg_diet/dq_transfer.cuh#L64-L72)
+
+```cpp
+int32_t origin[]={0,tile*64,int(blockIdx.y)};
+auto* dst=sm+slot*8192;
+// (1) 每个 tile 8192 B。只有两次 TMA 均完成后相位才翻转，越界行由硬件补零。
+cuda::ptx::mbarrier_arrive_expect_tx(cuda::ptx::sem_release,cuda::ptx::scope_cta,
+                                      cuda::ptx::space_shared,ready+slot,16384u);
+cuda::ptx::cp_async_bulk_tensor(cuda::ptx::space_shared,cuda::ptx::space_global,
+                                dst,&x,origin,ready+slot);
+cuda::ptx::cp_async_bulk_tensor(cuda::ptx::space_shared,cuda::ptx::space_global,
+                                dst+4096,&y,origin,ready+slot);
+```
+
+[dq_transfer.cuh 第 63–65 行](../../src/flashattention/versions/v1_kv_pipe_reg_diet/dq_transfer.cuh#L63-L65)
+
+```cpp
+if (threadIdx.x!=0) return;
+int32_t origin[]={0,tile*64,int(blockIdx.y)};
+auto* dst=sm+slot*8192;
+```
+
+一次 `expect_tx` 计两笔总字节，奇偶槽隔一次复用，相位隔两次翻转。沿 [grad.cuh](../../src/flashattention/versions/v1_kv_pipe_reg_diet/grad.cuh) 找到 wait 后的屏障，解释由一个线程等待时为何其余 warp 仍能安全读。最后跟到 [v2 梯度](../../src/flashattention/versions/v2_causal_sched_gqa_d256/backward.cu)，用 `map` 的 KV 参数反转块号。E18 只是历史测量点，当前源码保留 E19。
