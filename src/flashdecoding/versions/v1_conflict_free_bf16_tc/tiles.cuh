@@ -1,0 +1,151 @@
+#pragma once
+// K/V 的 warp 私有 16 行子块，行内 16 B 连续。CuTe 布局同时供 cp.async 和 ldmatrix。
+// v0 的 D128 同型读冲突与循环内 Q 转换是改写依据。见 ../../EVOLUTION.md。
+#include "api.cuh"
+#include <cute/tensor.hpp>
+#include <cute/arch/mma_sm89.hpp>
+#include <cuda_bf16.h>
+#include <cuda_fp8.h>
+#include <type_traits>
+
+namespace fd {
+using namespace cute;
+#define FD_INLINE __device__ __forceinline__
+template<int D,bool Byte>
+CUTE_HOST_DEVICE constexpr auto tile_layout() {
+    // 以元素偏移为单位，D=2^L。bit[M,M+3) ^= bit[L,L+3)，M 以下构成完整的 16 B。
+    // 同型 D128 即 Swizzle<3,3,4>，D256 的行号从 bit 8 开始，FP8 低 4 位不变。
+    constexpr int M=Byte?4:3, L=D==128?7:8;
+    return composition(Swizzle<3,M,L-M>{},Layout<Shape<_16,Int<D>>,Stride<Int<D>,_1>>{});
+}
+template<int D,bool Byte>
+CUTE_HOST_DEVICE constexpr auto output_layout() {
+    // 头 × D 的 FP32 临时矩阵。每个 128 B 子事务要恰好覆盖 32 个 bank。
+    // 连续 float2 用 4 行，bit[3,5) ^= row[0,2)。交错 float4 用 2 行，bit[2] ^= row[0]。
+    constexpr int L=D==128?7:8, M=Byte?2:3;
+    return composition(Swizzle<Byte?1:2,M,L-M>{},Layout<Shape<_8,Int<D>>,Stride<Int<D>,_1>>{});
+}
+template<bool BF> using Math=std::conditional_t<BF,SM80_16x8x16_F32BF16BF16F32_TN,SM80_16x8x16_F32F16F16F32_TN>;
+
+template<bool BF>
+FD_INLINE uint32_t pair16(float a,float b) {
+    if constexpr (BF) { __nv_bfloat162_raw x=__floats2bfloat162_rn(a,b); return unsigned(x.x)|(unsigned(x.y)<<16); }
+    __half2_raw y=__floats2half2_rn(a,b); return unsigned(y.x)|(unsigned(y.y)<<16);
+}
+FD_INLINE uint32_t expand(uint16_t fp8x2) {
+    uint32_t f16x2;
+    #include "../../fp8_conversion.cuh"
+    return f16x2;
+}
+template<int Rows>
+struct Frag { float x[Rows][2]; };               // C ((2,Rows),1,1)，Rows=1 时丢弃第二对
+template<int Rows>
+struct Left { uint32_t x[Rows][2]; };            // A ((2,Rows,2),1,1)，每槽两个 16-bit 或四个 8-bit
+template<class Op,int Rows>
+FD_INLINE void mma(Frag<Rows>& c,Left<Rows> const& a,uint32_t lo,uint32_t hi) {
+    // lane=4g+t，A 的行 g、g+8，B 的行 g。每条指令得列 2t 和 2t+1。
+    float x=0.f,y=0.f;
+    if constexpr (Rows==2) { x=c.x[1][0]; y=c.x[1][1]; }
+    Op::fma(c.x[0][0],c.x[0][1],x,y,a.x[0][0],Rows==2?a.x[Rows-1][0]:0u,
+            a.x[0][1],Rows==2?a.x[Rows-1][1]:0u,lo,hi,c.x[0][0],c.x[0][1],x,y);
+    if constexpr (Rows==2) { c.x[1][0]=x; c.x[1][1]=y; }
+}
+
+// ================= (1) 每个 warp 独立搬 16 个 token。ps=1 逐行翻译，其余页只查一次 =================
+template<int D,bool Byte>
+struct Tile {
+    using E=std::conditional_t<Byte,uint8_t,uint16_t>;
+    E* data;
+    static constexpr int Vec=16/sizeof(E), Size=16*D;
+    FD_INLINE auto tensor() const { return make_tensor(make_smem_ptr(data),tile_layout<D,Byte>()); }
+    FD_INLINE void fetch(Params const& p,int b,int head,int start,int len,bool v) const {
+        int lane=threadIdx.x&31;
+        constexpr int Columns=D/Vec;
+        int c=(lane%Columns)*Vec;
+        auto* src=static_cast<const E*>(v?p.v:p.k);
+        auto* table=p.table+int64_t(b)*p.cols;
+        auto s=tensor();
+        int log=p.ps==64?6:(p.ps==16?4:0);
+        // 16 的倍数起点不会跨 16/64 页。不可对尾部补齐的逻辑页解引用。
+        int page0=p.ps!=1 && start<len ? table[start>>log] : 0;
+        #pragma unroll
+        for (int i=0;i<16;i+=32/Columns) {
+            int r=i+lane/Columns, token=start+r;
+            int page=p.ps==1 && token<len ? table[token] : page0;
+            bool valid=token<len && unsigned(page)<unsigned(p.pages);
+            int64_t physical=int64_t(page)*p.ps+(token&(p.ps-1));
+            auto* ptr=src+(valid?(physical*p.hk+head)*D+c:0);
+            SM80_CP_ASYNC_CACHEGLOBAL_ZFILL<uint128_t>::copy(
+                *reinterpret_cast<const uint128_t*>(ptr),*reinterpret_cast<uint128_t*>(&s(r,c)),valid);
+        }
+    }
+    template<bool Trans>
+    FD_INLINE void matrix(int step,uint32_t (&b)[4]) const {
+        // x4 装入两个连续 n8。地址提供者按行 0..15 分两组，返回寄存器按 g、t 分区。
+        int lane=threadIdx.x&31;
+        auto s=tensor();
+        using Ld=std::conditional_t<Trans,SM75_U16x8_LDSM_T,SM75_U32x4_LDSM_N>;
+        Ld::copy(*reinterpret_cast<const uint128_t*>(&s(lane&15,(2*step+lane/16)*Vec)),b[0],b[1],b[2],b[3]);
+    }
+};
+
+// ================= (2) 同型直接 ldmatrix，E4M3 的精度路径每次展开两个相邻字节 =================
+template<int D,bool Byte,bool BF,int Rows,bool Native>
+FD_INLINE void scores(Tile<D,Byte> k,Left<Rows> const* q,Frag<Rows> (&s)[2]) {
+    if constexpr (!Byte || Native) {
+        using Op=std::conditional_t<Native,SM89_16x8x32_F32E4M3E4M3F32_TN,Math<BF>>;
+        CUTE_UNROLL
+        for (int i=0;i<D/(Native?32:16);++i) {
+            uint32_t b[4];                       // B ((2,2),2,D/16) 或 ((4,2),2,D/32)
+            k.template matrix<false>(i,b);
+            mma<Op>(s[0],q[i],b[0],b[2]);
+            mma<Op>(s[1],q[i],b[1],b[3]);
+        }
+    } else {
+        // 把每 4 字节送给相邻两条 lane 的两个列对。每个 k16 的 B 持有列 2t 和 8+2t。
+        auto sm=k.tensor();
+        int g=(threadIdx.x&31)/4,t=threadIdx.x&3;
+        CUTE_UNROLL
+        for (int i=0;i<D/16;++i) {
+            CUTE_UNROLL
+            for (int h=0;h<2;++h) {
+                int r=8*h+g, c=16*i+2*t;
+                auto lo=*reinterpret_cast<uint16_t*>(&sm(r,c));
+                auto hi=*reinterpret_cast<uint16_t*>(&sm(r,c+8));
+                mma<Math<false>>(s[h],q[i],expand(lo),expand(hi));
+            }
+        }
+    }
+}
+
+// ================= (3) V 的物理布局与 K 相同，消费时交换 token 轴与列轴 =================
+template<int D,bool Byte,bool BF,int Rows>
+FD_INLINE void values(Tile<D,Byte> v,Left<Rows> const& p,Frag<Rows>* o) {
+    if constexpr (!Byte) {
+        CUTE_UNROLL
+        for (int i=0;i<D/16;++i) {
+            uint32_t b[4];                       // B ((2,2),D/8,1)，trans 后行号变成输出列
+            v.template matrix<true>(i,b);
+            mma<Math<BF>>(o[2*i],p,b[0],b[1]);
+            mma<Math<BF>>(o[2*i+1],p,b[2],b[3]);
+        }
+    } else {
+        auto sm=v.tensor();
+        int g=(threadIdx.x&31)/4,t=threadIdx.x&3;
+        CUTE_UNROLL
+        for (int i=0;i<D/32;++i) {
+            uint32_t a[4];
+            CUTE_UNROLL
+            for (int h=0;h<4;++h)
+                a[h]=*reinterpret_cast<uint32_t*>(&sm(2*t+(h&1)+(h/2)*8,32*i+4*g));
+            // 4 个相邻列对应 4 次 n8，B 每个 16-bit 对是相邻 token 的同一列。
+            CUTE_UNROLL
+            for (int j=0;j<4;++j) {
+                uint32_t lo=__byte_perm(a[0],a[1],0x4440+0x11*j);
+                uint32_t hi=__byte_perm(a[2],a[3],0x4440+0x11*j);
+                mma<Math<false>>(o[4*i+j],p,expand(lo),expand(hi));
+            }
+        }
+    }
+}
+} // namespace fd

@@ -1,0 +1,93 @@
+#pragma once
+// Tensor Core 分页解码。每 warp 在独立的共享窗口中沿时间轴做在线 softmax。
+// 版本差异集中在 launch、分段映射和低精度选项。对照见 ../../EVOLUTION.md。
+#include "online.cuh"
+#include "../v2_sm120_fp8_tc_mtp_varlen/native.cuh"
+namespace fd {
+template<int D,bool Byte,bool BF,int Rows,int Warps,int Policy>
+__global__ __launch_bounds__(Warps*32,1) void stage1(Params p) {
+    constexpr bool Native=Policy!=0, P8=Policy==2;
+    constexpr int C=P8?2:1, Step=16*C, Block=Step*Warps;
+    using T=Tile<D,Byte>;
+    using E=typename T::E;
+    static_assert(!Native || Byte);
+    static_assert(!BF || !Byte);
+    int task=blockIdx.x, head=blockIdx.y, first=blockIdx.z*16;
+    auto part=schedule<false>(p,task,Block);
+    int tid=threadIdx.x,lane=tid%32,warp=tid/32;
+    if (task>=part.first+part.count) return;
+    int b=part.b,len=max(0,min(p.lens[b],p.cols*p.ps));
+    int tiles=(len+Block-1)/Block, id=task-part.first;
+    int begin=int(int64_t(tiles)*id/part.count)*Block+warp*Step;
+    int end=min(len,int(int64_t(tiles)*(id+1)/part.count)*Block);
+
+    // ================= 序言。warp w 持有 16 或 32 行连续 token，同组头号合并到 M =================
+    extern __shared__ __align__(128) uint8_t storage[];
+    constexpr int Elements=Warps*Step*D;
+    constexpr int Bytes=Elements*2*sizeof(E);
+    static_assert(Bytes>=Warps*8*D*4);
+    auto* mem=reinterpret_cast<E*>(storage);
+    auto k=[&](int j){ return T{mem+(warp*C+j)*16*D}; };
+    auto v=[&](int j){ return T{mem+Elements+(warp*C+j)*16*D}; };
+    auto request=[&](int pos,bool is_v) {
+        CUTE_UNROLL
+        for (int j=0;j<C;++j)
+            if (pos<end) (is_v?v(j):k(j)).fetch(p,b,head,pos+16*j,len,is_v);
+        cp_async_fence();                      // 空尾组照常提交，wait<1> 的相对位置固定
+    };
+    request(begin,false);
+    request(begin,true);
+    Query row[Rows]={Query(p,head,first+lane/4,len)};
+    if constexpr (Rows==2) row[1]=Query(p,head,first+8+lane/4,len);
+    float scale[Rows],m[Rows],l[Rows]={};
+    Left<Rows> q[D/(Native?32:16)];             // A ((4,Rows,2),1,D/32) 或 ((2,Rows,2),1,D/16)
+    cache_q<D,BF,Native>(p,b,row,q,scale);
+    CUTE_UNROLL
+    for (int a=0;a<Rows;++a) m[a]=-INFINITY;
+    Frag<Rows> o[D/8]={};                     // C ((2,Rows),1,D/8)，D256 双行占 128 FP32
+    for (int pos=begin;pos<end;pos+=Block) {
+        // ================= (1) 先等 K，再通过 warp 屏障交接其他 lane 搬来的向量 =================
+        cp_async_wait<1>();
+        __syncwarp();                          // 当前 K 就绪，V 可在途
+        Frag<Rows> s[C][2]={};
+        CUTE_UNROLL
+        for (int j=0;j<C;++j) scores<D,Byte,BF,Rows,Native>(k(j),q,s[j]);
+        __syncwarp();                          // 末次 K 读已完成，下一轮可覆盖该槽
+        request(pos+Block,false);
+        softmax<D>(s,row,pos,scale,m,l,o);
+        // ================= (2) 等 V 而不等下一份 K。S 片段原位成为 P =================
+        cp_async_wait<1>();
+        __syncwarp();                          // 同 warp 的 V 发布，下一份 K 可在途
+        if constexpr (P8) values8(v(0),prob8(s),o);
+        else {
+            Left<Rows> prob;
+            CUTE_UNROLL
+            for (int a=0;a<Rows;++a) {
+                CUTE_UNROLL
+                for (int h=0;h<2;++h) prob.x[a][h]=pair16<BF>(s[0][h].x[a][0],s[0][h].x[a][1]);
+            }
+            values<D,Byte,BF>(v(0),prob,o);
+        }
+        __syncwarp();                          // V 的最后一个读者离开，才能投递下一组
+        request(pos+Block,true);
+    }
+    // ================= (3) 共享内存换用途，前面 warp 之间没有依赖，这里首次需要全 CTA =================
+    cp_async_wait<0>();
+    finish<D,Warps,Rows,Byte>(p,b,head,first,task,reinterpret_cast<float*>(storage),
+                              reinterpret_cast<float*>(storage+Bytes),o,m,l,P8?1.f/448.f:1.f);
+}
+
+template<int D,bool Byte,bool BF,int Rows,int W,int Policy=0>
+cudaError_t start(Params p,cudaStream_t stream) {
+    constexpr int tile=W*(Policy==2?32:16);
+    constexpr int bytes=tile*D*(Byte?2:4)+W*8*4;
+    if constexpr (bytes>49152) {
+        auto rc=cudaFuncSetAttribute(stage1<D,Byte,BF,Rows,W,Policy>,cudaFuncAttributeMaxDynamicSharedMemorySize,bytes);
+        if (rc!=cudaSuccess) return rc;
+    }
+    dim3 grid(p.b*p.splits,p.hk,(p.group*p.m+15)/16);
+    stage1<D,Byte,BF,Rows,W,Policy><<<grid,32*W,bytes,stream>>>(p);
+    auto rc=cudaGetLastError();
+    return rc!=cudaSuccess || p.splits==1 ? rc : merge(p,tile,stream);
+}
+} // namespace fd
