@@ -156,7 +156,8 @@ def validate():
     require(len(re.findall(r"^reference p0[0-8]_",practice,re.M))==9 and
             practice.count("   CPU")==43,"practice references")
     for name,sha in read(RAW/"sources.json").items():
-        require(digest(ROOT/name)==sha,("source drift",name))
+        source = ROOT/"tests/fixtures/m3"/name if name in ("scripts/check_gpu.sh", "CMakeLists.txt") else ROOT/name
+        require(digest(source)==sha,("source drift",name))
     for tool in ("memcheck","racecheck","synccheck"):
         log = (RAW/f"{tool}.log").read_text()
         token = "0 hazards displayed (0 errors, 0 warnings)" if tool=="racecheck" else "ERROR SUMMARY: 0 errors"

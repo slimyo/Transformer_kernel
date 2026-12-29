@@ -70,3 +70,12 @@ target_compile_options(flash_cute PRIVATE -O3
   $<$<COMPILE_LANGUAGE:CUDA>:-lineinfo;--expt-relaxed-constexpr;--extended-lambda;-Xptxas=-v>)
 target_link_directories(flash_cute PRIVATE "${TORCH_DIR}/lib")
 target_link_libraries(flash_cute PRIVATE Python3::Module torch torch_cpu torch_cuda torch_python c10 c10_cuda)
+
+# 可选资源复核。只改变两份冻结对照的 ptxas，保持默认与 M1–M3 历史测量一致。
+# CUDA 13.0 的 -O3 在旧前向的四个实例及旧 D128 的一个实例产生 spill。
+option(TK_AUDIT_SPILLS "Assemble archived CUDA kernels with the M4 resource profile" OFF)
+if(TK_AUDIT_SPILLS)
+  set_property(SOURCE src/flashattention/versions/v0_e06_baseline/forward.cu
+               APPEND PROPERTY COMPILE_OPTIONS -Xptxas=-O2)
+  set_property(SOURCE "${FD_SOURCE}" APPEND PROPERTY COMPILE_OPTIONS -Xptxas=-O1)
+endif()
