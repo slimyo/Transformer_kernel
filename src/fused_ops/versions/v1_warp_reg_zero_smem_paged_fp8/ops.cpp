@@ -114,8 +114,8 @@ void out(const T& x,const T& wq,const T& wk,const T& pos,const T& table,const T&
             auto nk=at::empty_like(kr,x.options().dtype(at::kFloat));
             auto k8=at::empty({p.fp8?n:0,hk,d},x.options().dtype(at::kByte));
             auto v8=at::empty_like(k8);
-            Steps tmp{qr.data_ptr(),kr.data_ptr(),vr.data_ptr(),rot.data_ptr(),nq.data_ptr<float>(),
-                      nk.data_ptr<float>(),k8.data_ptr<uint8_t>(),v8.data_ptr<uint8_t>()};
+            Steps tmp{qr.data_ptr(),kr.data_ptr(),vr.data_ptr(),rot.data_ptr(),nq.template data_ptr<float>(),
+                      nk.template data_ptr<float>(),k8.template data_ptr<uint8_t>(),v8.template data_ptr<uint8_t>()};
             naive(p,tmp,x.scalar_type()==Half,d,c10::cuda::getCurrentCUDAStream());
         } else launch(p,x.scalar_type()==Half,d,c10::cuda::getCurrentCUDAStream());
         C10_CUDA_KERNEL_LAUNCH_CHECK();
