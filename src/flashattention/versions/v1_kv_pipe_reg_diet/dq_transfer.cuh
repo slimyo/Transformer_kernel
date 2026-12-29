@@ -72,6 +72,9 @@ struct Bulk {
     __device__ __forceinline__ void wait(int ordinal) const {
 #if __CUDA_ARCH__ >= 900
         // (2) Q/dO 是第 0 组，扫描的 K/V 从第 1 组起。低位选槽，次低位给本次等待的旧相位。
+        // E18 中多数 long scoreboard 样本落在相位检查后的分支。仅由发起事务的 lane
+        // 获取完成信号。调用者紧跟 CTA 屏障，将可见性传给其余消费者，避免四个 warp 重复查询。
+        if (threadIdx.x!=0) return;
         uint32_t phase=(ordinal>>1)&1;
         while (!cuda::ptx::mbarrier_try_wait_parity(ready+(ordinal&1),phase)) {}
 #endif
