@@ -14,6 +14,12 @@ cudaError_t fp8_v2(Params p,int policy,cudaStream_t s) {
     else return start<256,true,false,Rows,4>(p,s);
 }
 cudaError_t run_v2(Params p,int policy,cudaStream_t s) {
+    // sm_120 下特化后 BF16 / FP8 池分别占 182 / 200 个寄存器。尾波会随分段预算改变。
+    // E47。D128 单 warp 同样把整页地址计算提出搬运循环，尾页继续逐行判定。
+    if (p.d==128 && p.group*p.m<=8 && !policy) {
+        if (p.fp8) return start<128,true,false,1,1,0,true>(p,s);
+        if (!p.half) return start<128,false,true,1,1,0,true>(p,s);
+    }
     // 单查询 D256 的整块把地址检查提到向量循环外。保留多查询原布局以限制寄存器。
     if (!p.fp8 && !p.half && p.d==256 && p.group*p.m<=8)
         return start<256,false,true,1,2,0,true>(p,s);
