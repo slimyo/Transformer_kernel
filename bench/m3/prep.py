@@ -55,11 +55,15 @@ def bind(tag,a):
     trig = table if tag=="native" else table.float()
     from sgl_kernel import gemma_rmsnorm
     from sglang.kernels.ops.attention.rotary_triton import triton_mrope_fused
+    # E50。两个完整进程都在 T4、8/1 的 BF16 分离链遇到图捕获失效。
+    # 固定 RMSNorm 的目标地址，输入连续化、Gate 拷贝、量化和写页仍完整计入窗口。
+    qo = x.new_empty(n*hq,d)
+    ko = x.new_empty(n*hk,d)
     def native():
         qi,g = qg.view(n,hq,2*d).chunk(2,dim=-1)
-        qo = gemma_rmsnorm(qi.contiguous().view(-1,d),wq,eps).view(n,-1)
-        ko = gemma_rmsnorm(ki.contiguous().view(-1,d),wk,eps).view(n,-1)
-        triton_mrope_fused(qo,ko,trig,pos,[11,11,10],d,64,True,False,True,axis)
-        append(ko)
+        gemma_rmsnorm(qi.contiguous().view(-1,d),wq,eps,out=qo)
+        gemma_rmsnorm(ki.contiguous().view(-1,d),wk,eps,out=ko)
+        triton_mrope_fused(qo.view(n,-1),ko.view(n,-1),trig,pos,[11,11,10],d,64,True,False,True,axis)
+        append(ko.view(n,-1))
         return qo.view(n,hq,d),g.contiguous()
     return native
