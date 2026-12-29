@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 三个 v0 共用 libflash_cute.so，旧 DSL 与 CuTe C ABI 的调用方式仍然可用。
+# FA v0/v1/v2、解码与前处理共用 libflash_cute.so，旧 DSL 与 CuTe C ABI 的调用方式仍然可用。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PYTHON="${PYTHON:-python3}" PYTHONDONTWRITEBYTECODE=1
@@ -12,6 +12,8 @@ if [[ "$mode" == flash || "$mode" == all ]]; then
   "$PYTHON" -B tests/flash_check.py
   "$PYTHON" -B tests/flash_api.py
   "$PYTHON" -B tests/check_tiles.py
+  "$PYTHON" -B tests/meta_fa.py
+  "$PYTHON" -B tests/attention_m2.py
 fi
 if [[ "$mode" == decode || "$mode" == all ]]; then
   "$PYTHON" -B tests/ops_check.py decode
