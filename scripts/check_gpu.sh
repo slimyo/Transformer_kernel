@@ -26,3 +26,8 @@ if [[ "$mode" == fused || "$mode" == all ]]; then
   "$PYTHON" -B tests/fused_check.py
   "$PYTHON" -B tests/m3_check.py fused
 fi
+if [[ "$mode" == all ]]; then
+  options=()
+  if [[ -z "${QWEN4_MODEL_PATH:-}" ]]; then options+=(--synthetic-weights); fi
+  "$PYTHON" -B tests/qwen4_check.py "${options[@]}"
+fi
