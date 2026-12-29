@@ -300,9 +300,12 @@ write(qg,wq,wk,pos,table,slots,k_pool,v_pool,q_out,gate_out,
 
 ### 5.3 复测顺序
 
+以下各步在同一个 shell 中执行。默认库位于 build/libflash_cute.so，若另有安装包，显式选择本轮构建产物。使用自定义构建目录时已设置的 TK_BUILD_DIR 会生效。
+
 ```bash
 bash scripts/check_m3_layout.sh
 bash scripts/check_gpu.sh all
+export FLASH_CUTE_LIB="$(cd "${TK_BUILD_DIR:-build}" && pwd)/libflash_cute.so"
 mkdir -p runs
 run=$(mktemp -d runs/m3.XXXXXX)
 python3 tests/m3_check.py ablation --out "$run/ablation.json"
@@ -316,7 +319,7 @@ bash scripts/profile_m3.sh prep strong "$run/strong.csv" --fp8
 
 测外部实现需要设备上可导入 FlashInfer、SGLang 与 sgl_kernel。先用 `--mode smoke` 检查适配，另加 `--mode learn` 可运行[教学矩阵](NAIVE.md)。矩阵默认轮换 12 轮。输出 JSONL 首行是环境，随后每行包含一个形状以及各实现的精度、冷缓存与 32 层图循环样本。检查每项的 status，任何 unsupported、precision 或 error 都不能计作跑赢该后端。
 
-### 5.3 复算与分段消融
+### 5.4 复算与分段消融
 
 在根目录运行 `python3 -B scripts/m3_report.py` 可从 [M3 记录](../records/m3/) 重算全表。`--write` 会更新 [实测报告](M3.md) 和两份演进表。运行 `python3 -B scripts/m3_schedule.py` 可离线检查所有权区间。两组实卡消融分别在 [D256](../bench/m3/splits.py) 和 [D128](../bench/m3/long_splits.py) 上固定物理池与输入，改变分段后重新对拍。
 

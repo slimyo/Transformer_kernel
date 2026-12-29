@@ -28,9 +28,9 @@ GPU 命令的目标机为 RTX 5070 Ti，请先看[环境配置](doc/BUILD.md)。
 
 | 想弄清的问题 | 实现 | 检查和实测 |
 |---|---|---|
-| 历史 KV 太长，怎样让多个头共读并且并行归一化？ | [解码 v1/v2](src/flashdecoding/EVOLUTION.md) · [E01](src/flashdecoding/versions/naive_e01/decode.cu) | [全矩阵与切分对照](doc/VALIDATION.md) · [历史矩阵](doc/DECODE_RESULTS.md) |
+| 历史 KV 太长，怎样让多个头共读并且并行归一化？ | [解码 v1/v2](src/flashdecoding/EVOLUTION.md) · [E01](src/flashdecoding/versions/naive_e01/decode.cu) | [XQA 与 Triton 同轮对照](doc/M3.md#解码全矩阵) · [E06 矩阵](doc/VALIDATION.md) |
 | 不保留完整概率矩阵，怎样算训练前向和梯度？ | [CuTe C++](src/flashattention/) · [DSL 对照](src/flashattention/dsl/) | [三版训练、DSL 与 SDPA](doc/M2.md) · [改写前的消融](doc/FLASH_RESULTS.md) |
-| 交错 Q/Gate 怎样旋转并追加到分页 KV？ | [前处理 v0/v1](src/fused_ops/EVOLUTION.md) · [六或八个小核](src/fused_ops/versions/naive_steps/steps.cu) | [原理](doc/study/S07_fusion.md) · [对拍](tests/fused_check.py) |
+| 交错 Q/Gate 怎样旋转并追加到分页 KV？ | [前处理 v0/v1](src/fused_ops/EVOLUTION.md) · [六或八个小核](src/fused_ops/versions/naive_steps/steps.cu) | [原理](doc/study/S07_fusion.md) · [强融合对照](doc/M3.md#前处理全矩阵) · [对拍](tests/m3_check.py) |
 
 三个算子共用根目录 CMake 工程和 torch.ops 注册。[FlashAttention](src/flashattention/EVOLUTION.md)、[FlashDecoding](src/flashdecoding/EVOLUTION.md)、[Qwen4 前处理](src/fused_ops/EVOLUTION.md) 分别记录对应版本的资源与证据。
 
