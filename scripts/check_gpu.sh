@@ -19,7 +19,9 @@ if [[ "$mode" == decode || "$mode" == all ]]; then
   "$PYTHON" -B tests/ops_check.py decode
   "$PYTHON" -B tests/decode_inputs.py
   "$PYTHON" -B tests/decode_check.py
+  "$PYTHON" -B tests/m3_check.py decode
 fi
 if [[ "$mode" == fused || "$mode" == all ]]; then
   "$PYTHON" -B tests/fused_check.py
+  "$PYTHON" -B tests/m3_check.py fused
 fi
