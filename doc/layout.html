@@ -59,7 +59,7 @@ details{margin-top:12px}summary{color:#006663;cursor:pointer}
 <details><summary>如何确认映射？</summary><p>固定 g，四个 t 必须刚好覆盖 32 列。供给 B 时选 n=g，得到 C 后列组号为 n=2t+e；同一条 MMA 的多个 lane 共同完成这种重排。</p></details>
 </section>
 <section>
-<h2>04　E01 · 沿一列追踪三次换手</h2>
+<h2>04　教学 E01 · 沿一列追踪三次换手</h2>
 <p>给定 K 或 V 在块内的坐标 (r,c)，下面三行分别高亮搬入、打分与输出的负责线程。每个格子是一个 warp，格内数字是块内线程号。<a href="NAIVE.md">打开手算过程</a></p>
 <div class="controls">
 <label>头宽 <select id="width"><option>128</option><option selected>256</option></select></label>
@@ -68,7 +68,7 @@ details{margin-top:12px}summary{color:#006663;cursor:pointer}
 </div>
 <div id="owners" aria-live="polite"></div>
 <p class="readout" id="trace"></p>
-<h2>05　v1 前处理 · 同一列的 NeoX 伙伴</h2>
+<h2 id="rotation">05　v1 前处理 · 同一列的 NeoX 伙伴</h2>
 <p>沿用第 04 节的列。深绿是持有该列的 lane，橙色提供配对值，蓝色提供查表结果。同一 lane 可以兼任两种角色。</p>
 <div class="map" id="rotate"></div>
 <p class="readout" id="rotval"></p>
@@ -88,6 +88,25 @@ details{margin-top:12px}summary{color:#006663;cursor:pointer}
 <details><summary>为什么同一物理地址由不同的段处理？</summary>
 <p>v0 按向上取整的固定段宽切块，尾段截短。v1 和 v2 对累计 tile 数取整，再用相邻边界作差。段号只决定谁负责计算。页表决定数据在哪里。变长批次另需先给每条请求分配段数，见 <a href="DECODE_OPT.md">分段推导</a>。</p></details>
 </section>
+<section id="words">
+<h2>07　一个 lane 的 MMA 输入和输出</h2>
+<p>沿用顶部 lane，固定 m16n8k16。B 按数学上的 K×N 写。格内为同一字的两个半精度，C 每格一个 FP32。</p>
+<div class="controls"><label>lane <input id="lane2" type="range" min="0" max="31" value="11"></label><output id="mirror"></output></div>
+<div id="wordsMap" class="map" style="grid-template-columns:repeat(2,1fr)"></div>
+<p class="readout" id="wordRead"></p></section>
+<section id="shuffle">
+<h2>08　看伙伴，再看共享 bank</h2>
+<div class="controls"><label>XOR 距离 <select id="distance"><option>1</option><option>2</option><option selected>4</option><option>8</option><option>16</option></select></label></div>
+<div class="map" id="peers"></div><p id="peerRead"></p>
+<p>D128 BF16。每行选择同一个 16 B 向量，画出其首 bank。蓝色为原始布局，绿色为异或后。不能据此直接预测整核冲突计数。</p>
+<label>向量号 <input id="vector" type="range" min="0" max="15" value="0"> <output id="vecOut"></output></label>
+<div class="map" id="banks"></div></section>
+<section id="lifetime">
+<h2>09　Q 的活跃窗口</h2>
+<p>假定 D128 有 8 个 k16 步，每步两个 Q 字，允许预取若干步。比较全程保留与随用随读。下方按逻辑字计，不是 ptxas 分配结果。</p>
+<div class="controls"><label>当前步 <input id="stepK" type="range" min="0" max="7" value="2"></label>
+<label>含当前的窗口 <select id="ahead"><option>1</option><option selected>2</option><option>4</option><option>8</option></select></label></div>
+<div class="map" id="liveK"></div><p id="liveRead" class="readout"></p></section>
 <small>这是坐标推演。真实 CuTe 分区由 <a href="../tests/flash_layout.cu">主机实验</a> 检验，旧版解码可对照 <a href="../src/flashdecoding/flash_decoding_cute.cu">CUDA 源码</a>。寄存器槽号表示逻辑顺序。</small>
 </main>
 <script>
@@ -162,7 +181,37 @@ function renderSplits() {
   el("pool").textContent="逻辑页 "+page+" → 物理页 "+physical+"，页内行 "+p%16+
     "，KV 头 2，元素偏移 "+offset+"。"+owner;
 }
+function atom(l) {
+  const g=l>>2,t=l&3;
+  return {a:[0,1,2,3].map(i=>[g+8*(i&1),2*t+8*(i>>1)]),
+          b:[0,1].map(i=>[2*t+8*i,g]),
+          c:[0,1,2,3].map(i=>[g+8*(i>>1),2*t+(i&1)])};
+}
+function firstBank(row,v,swizzle) {
+  return ((v^(swizzle?row&7:0))*4)%32;
+}
+function registerViews(lane) {
+  el("lane2").value=lane;
+  el("mirror").value=lane;
+  const {a,b,c}=atom(lane);
+  cells("wordsMap",10,i=>{
+    if(i<4) return ["A"+i+" · ("+a[i]+") ("+[a[i][0],a[i][1]+1]+")","pick"];
+    if(i<6) return ["B"+(i-4)+" · ("+b[i-4]+") ("+[b[i-4][0]+1,b[i-4][1]]+")","related"];
+    return ["C"+(i-6)+" · ("+c[i-6]+")","partner"];
+  });
+  el("wordRead").textContent="lane "+lane+"，g="+(lane>>2)+"，t="+(lane&3)+"。4 个 A 字，2 个 B 字，4 个 C 字。";
+  const bit=+el("distance").value,peer=lane^bit,v=+el("vector").value;
+  cells("peers",32,i=>[i+" ← "+(i^bit),i===lane?"pick":i===peer?"partner":""]);
+  el("peerRead").textContent="lane "+lane+" 读取 lane "+peer+" 的同槽值，下一次相同 XOR 会回到自身。";
+  el("vecOut").value=v;
+  cells("banks",16,i=>["行"+(i%8)+" · "+firstBank(i%8,v,i>=8),i>=8?"pick":"related"]);
+  const k=+el("stepK").value, end=Math.min(8,k+(+el("ahead").value));
+  cells("liveK",8,i=>["k"+i,i===k?"pick":i>k&&i<end?"partner":""]);
+  el("liveRead").textContent="当前 k"+k+"，保留 ["+k+", "+end+")，共 "+2*(end-k)+" 字。全量常驻需要 16 字。";
+}
+el("lane2").addEventListener("input",()=>{el("lane").value=el("lane2").value;});
 function render() {
+  registerViews(+el("lane").value);
   renderSplits();
   trace();
   const lane = +el("lane").value, h=+el("h").value, e=+el("e").value, n=+el("n").value;

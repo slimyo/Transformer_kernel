@@ -1,5 +1,7 @@
 # Transformer Kernel
 
+[优化全路线](doc/ROADMAP.md) · [概念课与寄存器](doc/study/README.md) · [三大源码专题](doc/coding/README.md) · [编译微实验](doc/lab/README.md) · [实测索引](doc/EVIDENCE.md)
+
 用 CUDA C++ 与 CuTe 实现 FlashAttention、分页 GQA FlashDecoding 和 Qwen4 注意力前处理。沿一条输出行推导线程分工，算出必须交换的寄存器片段，最后用同输入基准与真实权重检查设计。实卡结果来自 RTX 5070 Ti（sm_120）。
 
 | 从哪里开始 | 先做的事 | 如何检查 |

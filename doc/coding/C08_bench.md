@@ -2,7 +2,113 @@
 
 [学习目录](../START.md)　·　[本章概念](../study/S08_bench.md)　·　[上手笔试](../../practice/README.md)
 
-**版本导航**　从单核计时到真实权重与整模。下文先复原早期实现，再沿本章末尾的版本推演核对最终代码。
+[课程地图](README.md) · [版本路线](../ROADMAP.md) · [FD16 · 把 XQA、TC 和自己的实现放到同一张表](flashdecoding/FD16.md)
+
+这篇保留按问题查找的代码实验。先读版本差异，再按原始例子复算坐标。
+
+## 版本推演 · 从单核计时到真实权重与整模
+
+先读 [复测命令](../BUILD.md)，从 `prefill.run` 找到共用的 oracle，随后看计时轮换与外部时间戳。检查 `load.csv` 中物理卡号与可见卡映射，避免把另一张空卡的低频混入中位数。
+
+[prefill.py 第 116–125 行](../../bench/qwen4/prefill.py#L116-L125)
+
+```python
+while i < 30 or time.time() - start < 1.5:
+    for key in keys[i % len(keys):] + keys[:i % len(keys)]:
+        a.record()
+        ops[key]()
+        b.record()
+        b.synchronize()
+        samples[key].append(a.elapsed_time(b) * 1000)
+    i += 1
+end = time.time()
+card = int(os.environ["CUDA_VISIBLE_DEVICES"].split(",")[torch.cuda.current_device()])
+```
+
+回到真实权重。完整张量在切片前取摘要。交错 Q 与 Gate 沿行分片，O 沿列切。检查点里的四路 HC 独立做分组归一化，投影与注入在所有后端共用。
+
+[weights.py 第 52–58 行](../../bench/qwen4/weights.py#L52-L58)
+
+```python
+hashes[key] = hashlib.sha256(tensor.view(torch.uint8).numpy()).hexdigest()
+# Q 的最小分片单位是相邻 512 行，不能把前 4096 行当成所有头的 Q。
+if name == "o_proj":
+    tensor = tensor[:, :shape[1] // tp]
+elif name.endswith("_proj"):
+    tensor = tensor[:shape[0] // tp]
+items[name] = tensor.contiguous().to(device)
+```
+
+把 `[T,4,2048]` 画成四条平行残差。先分别归一化，拼为 8192 列。两个小矩阵给出逐分量的混合系数，乘回原值再对四路平均，得到送入 QKV 的 2048 列。另一路产生四个注入系数，决定输出投影怎样加回每条残差。这里的混合门与 Q 旁边的注意力门有不同的尺寸和作用。
+
+[chain.py 第 22–27 行](../../bench/qwen4/chain.py#L22-L27)
+
+```python
+y = norm(x, layer.norm.view(4, 2048)).flatten(1)
+low = F.silu(F.linear(y, layer.down.to(x.dtype)) / 4)
+mix = F.linear(low, layer.up.to(x.dtype)).sigmoid()
+a = (mix * y).view(-1, 4, 2048).mean(1)
+inject = 2 * torch.sigmoid(F.linear(y, layer.inject.to(x.dtype)) / 4)
+return a, inject
+```
+
+对照 FP8 预填充的投影分支。矩阵和输入仍是 BF16，显式要求 mm 返回 FP32 再转成 FP16。这样会多读写一次临时结果，所以计时必须包括转换。三栈都用相同处理。相同的 QKV 张量送入三个前处理实现，之后 Q 和 Gate 统一转回 BF16。
+
+[chain.py 第 157–160 行](../../bench/qwen4/chain.py#L157-L160)
+
+```python
+if self.wide_projection and tag != "fp32":
+    packed = torch.mm(a, w.qkv.T, out_dtype=torch.float32).half()
+else:
+    packed = F.linear(a, w.qkv.to(x.dtype))
+```
+
+在十层链路中找出 `out` 的来源。先在同一批新槽上按后端逐层重算，再恢复本项目的填页历史，避免最后一个外部后端决定下一阶段输入。如下代码在捕获后的第一次与最后一次重放都核对结果。
+
+[tier1.py 第 119–130 行](../../bench/qwen4/tier1.py#L119-L130)
+
+```python
+    graph = torch.cuda.CUDAGraph()
+    with torch.cuda.graph(graph):
+        out = case.run(key, plan)
+    graph.replay()
+    torch.testing.assert_close(out, expected[key], rtol=0, atol=0)
+    held.append((graph, out, expected[key]))
+    result[key] = graph.replay
+times = rotate(result, 12)
+for graph, out, ref in held:
+    graph.replay()
+    torch.testing.assert_close(out, ref, rtol=0, atol=0)
+return times
+```
+
+比较 P=16 的两行验证。XQA 对每行都能看到的历史之外还接收位掩码，第一行只看到新槽 0，第二行看到新槽 0 和 1。TC 用右下对齐的因果前向。分离路线让单行内核跑两次，第二次的有效长度才包含第二个新槽。把后一行翻转后重算，前一行必须逐位不变。
+
+[paged.py 第 40–47 行](../../bench/qwen4/paged.py#L40-L47)
+
+```python
+mask = None if m == 1 else torch.tensor([[1, 0], [3, 0]], device=q.device,
+                                         dtype=torch.uint16).repeat(b, 1, 1)
+
+def run(query, k, v):
+    trtllm_batch_decode_with_kv_cache(
+        query, (k, v), work, args["block_table"], args["kv_lens"], case.history + m,
+        1 / 16, 1., out=out, kv_layout="NHD", backend="xqa", q_len_per_req=m, mask=mask)
+    return out
+```
+
+最后跟踪整模的页表。捕获时 `req_pool_indices` 与 `seq_lens` 都是张量。若改用 Python 列表快照，同一图第二次生成可能复用旧的槽位。
+
+[routes.py 第 80–83 行](../../bench/qwen4/routes.py#L80-L83)
+
+```python
+requests = module.get_req_to_token_pool().req_to_token
+table = requests.index_select(0, batch.req_pool_indices).int()
+ops.paged_decode_fwd(q, k.unsqueeze(1), v.unsqueeze(1), table,
+                     batch.seq_lens.int(), out, po, pl, 1 / 16, splits)
+```
+
+运行后按 rank 检查十个不同的层号、预填充和解码路由以及真实 replay。将每个提示的 token 序列逐位对齐。固定输入与贪心采样仍有数值舍入误差，报告首个不同的位置，再决定是否能把差值解释为同序列性能。
 
 ## 1 从命令走到一行可复查的数字
 
@@ -205,106 +311,8 @@ PY
 
 [学习目录](../START.md)　·　[本章概念](../study/S08_bench.md)　·　[上手笔试](../../practice/README.md)
 
-## 版本推演 · 从单核计时到真实权重与整模
+## 先写一句可被反驳的结论
 
-先读 [复测命令](../BUILD.md)，从 `prefill.run` 找到共用的 oracle，随后看计时轮换与外部时间戳。检查 `load.csv` 中物理卡号与可见卡映射，避免把另一张空卡的低频混入中位数。
+例如“在 H 的同型 BF16 下，v1 比 v0 更快”。先查冲突计数再查整次 Graph，后者直接推翻这句话。保留两项观测，并提出下次要固定的变量。
 
-[prefill.py 第 116–125 行](../../bench/qwen4/prefill.py#L116-L125)
-
-```python
-while i < 30 or time.time() - start < 1.5:
-    for key in keys[i % len(keys):] + keys[:i % len(keys)]:
-        a.record()
-        ops[key]()
-        b.record()
-        b.synchronize()
-        samples[key].append(a.elapsed_time(b) * 1000)
-    i += 1
-end = time.time()
-card = int(os.environ["CUDA_VISIBLE_DEVICES"].split(",")[torch.cuda.current_device()])
-```
-
-回到真实权重。完整张量在切片前取摘要。交错 Q 与 Gate 沿行分片，O 沿列切。检查点里的四路 HC 独立做分组归一化，投影与注入在所有后端共用。
-
-[weights.py 第 52–58 行](../../bench/qwen4/weights.py#L52-L58)
-
-```python
-hashes[key] = hashlib.sha256(tensor.view(torch.uint8).numpy()).hexdigest()
-# Q 的最小分片单位是相邻 512 行，不能把前 4096 行当成所有头的 Q。
-if name == "o_proj":
-    tensor = tensor[:, :shape[1] // tp]
-elif name.endswith("_proj"):
-    tensor = tensor[:shape[0] // tp]
-items[name] = tensor.contiguous().to(device)
-```
-
-把 `[T,4,2048]` 画成四条平行残差。先分别归一化，拼为 8192 列。两个小矩阵给出逐分量的混合系数，乘回原值再对四路平均，得到送入 QKV 的 2048 列。另一路产生四个注入系数，决定输出投影怎样加回每条残差。这里的混合门与 Q 旁边的注意力门有不同的尺寸和作用。
-
-[chain.py 第 22–27 行](../../bench/qwen4/chain.py#L22-L27)
-
-```python
-y = norm(x, layer.norm.view(4, 2048)).flatten(1)
-low = F.silu(F.linear(y, layer.down.to(x.dtype)) / 4)
-mix = F.linear(low, layer.up.to(x.dtype)).sigmoid()
-a = (mix * y).view(-1, 4, 2048).mean(1)
-inject = 2 * torch.sigmoid(F.linear(y, layer.inject.to(x.dtype)) / 4)
-return a, inject
-```
-
-对照 FP8 预填充的投影分支。矩阵和输入仍是 BF16，显式要求 mm 返回 FP32 再转成 FP16。这样会多读写一次临时结果，所以计时必须包括转换。三栈都用相同处理。相同的 QKV 张量送入三个前处理实现，之后 Q 和 Gate 统一转回 BF16。
-
-[chain.py 第 157–160 行](../../bench/qwen4/chain.py#L157-L160)
-
-```python
-if self.wide_projection and tag != "fp32":
-    packed = torch.mm(a, w.qkv.T, out_dtype=torch.float32).half()
-else:
-    packed = F.linear(a, w.qkv.to(x.dtype))
-```
-
-在十层链路中找出 `out` 的来源。先在同一批新槽上按后端逐层重算，再恢复本项目的填页历史，避免最后一个外部后端决定下一阶段输入。如下代码在捕获后的第一次与最后一次重放都核对结果。
-
-[tier1.py 第 119–130 行](../../bench/qwen4/tier1.py#L119-L130)
-
-```python
-    graph = torch.cuda.CUDAGraph()
-    with torch.cuda.graph(graph):
-        out = case.run(key, plan)
-    graph.replay()
-    torch.testing.assert_close(out, expected[key], rtol=0, atol=0)
-    held.append((graph, out, expected[key]))
-    result[key] = graph.replay
-times = rotate(result, 12)
-for graph, out, ref in held:
-    graph.replay()
-    torch.testing.assert_close(out, ref, rtol=0, atol=0)
-return times
-```
-
-比较 P=16 的两行验证。XQA 对每行都能看到的历史之外还接收位掩码，第一行只看到新槽 0，第二行看到新槽 0 和 1。TC 用右下对齐的因果前向。分离路线让单行内核跑两次，第二次的有效长度才包含第二个新槽。把后一行翻转后重算，前一行必须逐位不变。
-
-[paged.py 第 40–47 行](../../bench/qwen4/paged.py#L40-L47)
-
-```python
-mask = None if m == 1 else torch.tensor([[1, 0], [3, 0]], device=q.device,
-                                         dtype=torch.uint16).repeat(b, 1, 1)
-
-def run(query, k, v):
-    trtllm_batch_decode_with_kv_cache(
-        query, (k, v), work, args["block_table"], args["kv_lens"], case.history + m,
-        1 / 16, 1., out=out, kv_layout="NHD", backend="xqa", q_len_per_req=m, mask=mask)
-    return out
-```
-
-最后跟踪整模的页表。捕获时 `req_pool_indices` 与 `seq_lens` 都是张量。若改用 Python 列表快照，同一图第二次生成可能复用旧的槽位。
-
-[routes.py 第 80–83 行](../../bench/qwen4/routes.py#L80-L83)
-
-```python
-requests = module.get_req_to_token_pool().req_to_token
-table = requests.index_select(0, batch.req_pool_indices).int()
-ops.paged_decode_fwd(q, k.unsqueeze(1), v.unsqueeze(1), table,
-                     batch.seq_lens.int(), out, po, pl, 1 / 16, splits)
-```
-
-运行后按 rank 检查十个不同的层号、预填充和解码路由以及真实 replay。将每个提示的 token 序列逐位对齐。固定输入与贪心采样仍有数值舍入误差，报告首个不同的位置，再决定是否能把差值解释为同序列性能。
+对照源码　[FD16 · 把 XQA、TC 和自己的实现放到同一张表](flashdecoding/FD16.md)

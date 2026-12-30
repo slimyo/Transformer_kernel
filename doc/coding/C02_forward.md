@@ -2,7 +2,84 @@
 
 [学习目录](../START.md)　·　[本章概念](../study/S02_forward.md)　·　[下一章](../study/S03_backward.md)
 
-**版本导航**　v0 到 v2 的时间轴与寄存器预算。下文先复原早期实现，再沿本章末尾的版本推演核对最终代码。
+[课程地图](README.md) · [版本路线](../ROADMAP.md) · [FA03 · v0 Forward · 盯住一条跨边界的查询](flashattention/FA03.md)
+
+这篇保留按问题查找的代码实验。先读版本差异，再按原始例子复算坐标。
+
+## 版本推演 · v0 到 v2 的时间轴与寄存器预算
+
+先把 v0 的 Q 与整对 KV 提交画成两行。在 v1 下列序言里数三次提交。即使尾部没有下一块，空组也保持 wait 编号一致。
+
+[pipe.cuh 第 67–77 行](../../src/flashattention/versions/v1_kv_pipe_reg_diet/pipe.cuh#L67-L77)
+
+```cpp
+auto fetch = [&](BF const* src, auto dst, int j) {
+    if (j<last) stage(global_tile(src,b,a.nk,j),dst,a.nk-j*N);
+    cp_async_fence();
+};
+stage(global_tile(a.q,b,a.nq,qb),sQ,a.nq-q0);
+cp_async_fence();
+fetch(a.k,key(first),first);
+fetch(a.v,val(first),first);
+cp_async_wait<2>();                         // Q 已完成，当前的 K、V 可以继续飞行
+__syncthreads();                            // 发布 Q 各线程的向量，所有 warp 都在别名覆盖之前
+auto rQ=load_left(sQ);                      // A ((2,2,2),1,4)，16 个 BF16x2 寄存器
+```
+
+再看交接。C 上的 n8 模式经 `as_left` 打包为 A，随后才等待 V。请在片段上分别标记线程号、行内低位和迭代号。逻辑重排可以在寄存器就地完成。
+
+[pipe.cuh 第 94–100 行](../../src/flashattention/versions/v1_kv_pipe_reg_diet/pipe.cuh#L94-L100)
+
+```cpp
+update<LazyRescale>(rows_view(acc),o,m,l,scale2);
+auto rP=as_left(acc);                   // n8=2*kb+kh，C → A ((2,2,2),1,4)
+// (3) V_j 就绪，K_{j+1} 仍可在途。全体 warp 离开旧 V 槽后方可投递 V_{j+1}。
+cp_async_wait<1>();
+__syncthreads();
+mma_step(acc_o,rP,transpose_view(val(j)),LdBT{});
+fetch(a.v,val(j+1),j+1);
+```
+
+v2 用 task 的商定位配对，用余数确定重块或轻块。取 n=64、第一对 w=64 与 1，再把 t 推到 heavy 两侧，验证没有重复 tile。单独检查奇数块的中心对。
+
+[schedule.cuh 第 24–34 行](../../src/flashattention/versions/v2_causal_sched_gqa_d256/schedule.cuh#L24-L34)
+
+```cpp
+template<int P, bool KV>
+__host__ __device__ constexpr Slice map(int n, int task) {
+    int w=n-task/P, t=task%P, heavy=parts<P>(n,w);
+    if (t>=heavy) {
+        t-=heavy;
+        w=n+1-w;
+    }
+    int count=parts<P>(n,w), block=KV ? n-w : w-1;
+    int begin=KV ? block : 0;
+    return {block,t,begin+t*w/count,begin+(t+1)*w/count};
+}
+```
+
+宽头入口把前缀端点换成请求内行号。令 Nq=2、Nk=5，右下因果掩码的两行分别可见 4 和 5 列。把 q 的 7 号头和 8 号头代入 16/2，确认 KV 头跨过边界。
+
+[prefill.cu 第 87–100 行](../../src/flashattention/versions/v2_causal_sched_gqa_d256/prefill.cu#L87-L100)
+
+```cpp
+int hk=h/(a.hq/a.hk);                       // 连续 Hq/Hkv 个头共享一份 KV，不展开缓存
+auto ptr=[&](View x, int head, int row) {
+    return static_cast<T const*>(x.ptr)+b*x.batch+head*x.head+row*x.row;
+};
+int shift=a.right ? nk-nq : 0;
+int limit=Causal ? min(nk,max(0,q0+64+shift)) : nk;
+int tiles=(limit+31)/32;
+extern __shared__ __align__(128) unsigned char raw[];
+auto* sm=reinterpret_cast<T*>(raw);
+auto sq=make_tensor(make_smem_ptr(sm),layout<64,D>());
+auto slot=[&](int j,int v) {
+    auto base=sm+(64+((j&1)+2*v)*32)*D;
+    return make_tensor(make_smem_ptr(base),layout<32,D>());
+};
+```
+
+`make_tensor` 的指针决定槽起点，`layout` 决定槽内坐标。`j&1` 选择时隙，v 选择 K 或 V。以 D256 代入，Q、K₀、K₁、V₀、V₁ 起点依次为 0、32、48、64、80 KiB。末尾到 96 KiB 的空间已占满，理论活跃 warp 比例只有 8.33%。用 [计时程序](../../bench/qwen4/prefill.py) 的窗口时钟算 MFU，别把驻留度当成 MFU。
 
 ## 1 造一条能肉眼检查的输入
 
@@ -233,77 +310,8 @@ for (int j = 0; j < tiles; ++j) {
 
 [学习目录](../START.md)　·　[本章概念](../study/S02_forward.md)　·　[下一章](../study/S03_backward.md)
 
-## 版本推演 · v0 到 v2 的时间轴与寄存器预算
+## 找出不能省的那一步
 
-先把 v0 的 Q 与整对 KV 提交画成两行。在 v1 下列序言里数三次提交。即使尾部没有下一块，空组也保持 wait 编号一致。
+给 lane 11 的 (10,47) 画两条箭头。非因果时继续做行归约和打包；若左上因果，分数要先置负无穷。改变共享视图不能代替掩码。
 
-[pipe.cuh 第 67–77 行](../../src/flashattention/versions/v1_kv_pipe_reg_diet/pipe.cuh#L67-L77)
-
-```cpp
-auto fetch = [&](BF const* src, auto dst, int j) {
-    if (j<last) stage(global_tile(src,b,a.nk,j),dst,a.nk-j*N);
-    cp_async_fence();
-};
-stage(global_tile(a.q,b,a.nq,qb),sQ,a.nq-q0);
-cp_async_fence();
-fetch(a.k,key(first),first);
-fetch(a.v,val(first),first);
-cp_async_wait<2>();                         // Q 已完成，当前的 K、V 可以继续飞行
-__syncthreads();                            // 发布 Q 各线程的向量，所有 warp 都在别名覆盖之前
-auto rQ=load_left(sQ);                      // A ((2,2,2),1,4)，16 个 BF16x2 寄存器
-```
-
-再看交接。C 上的 n8 模式经 `as_left` 打包为 A，随后才等待 V。请在片段上分别标记线程号、行内低位和迭代号。逻辑重排可以在寄存器就地完成。
-
-[pipe.cuh 第 94–100 行](../../src/flashattention/versions/v1_kv_pipe_reg_diet/pipe.cuh#L94-L100)
-
-```cpp
-update<LazyRescale>(rows_view(acc),o,m,l,scale2);
-auto rP=as_left(acc);                   // n8=2*kb+kh，C → A ((2,2,2),1,4)
-// (3) V_j 就绪，K_{j+1} 仍可在途。全体 warp 离开旧 V 槽后方可投递 V_{j+1}。
-cp_async_wait<1>();
-__syncthreads();
-mma_step(acc_o,rP,transpose_view(val(j)),LdBT{});
-fetch(a.v,val(j+1),j+1);
-```
-
-v2 用 task 的商定位配对，用余数确定重块或轻块。取 n=64、第一对 w=64 与 1，再把 t 推到 heavy 两侧，验证没有重复 tile。单独检查奇数块的中心对。
-
-[schedule.cuh 第 24–34 行](../../src/flashattention/versions/v2_causal_sched_gqa_d256/schedule.cuh#L24-L34)
-
-```cpp
-template<int P, bool KV>
-__host__ __device__ constexpr Slice map(int n, int task) {
-    int w=n-task/P, t=task%P, heavy=parts<P>(n,w);
-    if (t>=heavy) {
-        t-=heavy;
-        w=n+1-w;
-    }
-    int count=parts<P>(n,w), block=KV ? n-w : w-1;
-    int begin=KV ? block : 0;
-    return {block,t,begin+t*w/count,begin+(t+1)*w/count};
-}
-```
-
-宽头入口把前缀端点换成请求内行号。令 Nq=2、Nk=5，右下因果掩码的两行分别可见 4 和 5 列。把 q 的 7 号头和 8 号头代入 16/2，确认 KV 头跨过边界。
-
-[prefill.cu 第 87–100 行](../../src/flashattention/versions/v2_causal_sched_gqa_d256/prefill.cu#L87-L100)
-
-```cpp
-int hk=h/(a.hq/a.hk);                       // 连续 Hq/Hkv 个头共享一份 KV，不展开缓存
-auto ptr=[&](View x, int head, int row) {
-    return static_cast<T const*>(x.ptr)+b*x.batch+head*x.head+row*x.row;
-};
-int shift=a.right ? nk-nq : 0;
-int limit=Causal ? min(nk,max(0,q0+64+shift)) : nk;
-int tiles=(limit+31)/32;
-extern __shared__ __align__(128) unsigned char raw[];
-auto* sm=reinterpret_cast<T*>(raw);
-auto sq=make_tensor(make_smem_ptr(sm),layout<64,D>());
-auto slot=[&](int j,int v) {
-    auto base=sm+(64+((j&1)+2*v)*32)*D;
-    return make_tensor(make_smem_ptr(base),layout<32,D>());
-};
-```
-
-`make_tensor` 的指针决定槽起点，`layout` 决定槽内坐标。`j&1` 选择时隙，v 选择 K 或 V。以 D256 代入，Q、K₀、K₁、V₀、V₁ 起点依次为 0、32、48、64、80 KiB。末尾到 96 KiB 的空间已占满，理论活跃 warp 比例只有 8.33%。用 [计时程序](../../bench/qwen4/prefill.py) 的窗口时钟算 MFU，别把驻留度当成 MFU。
+对照源码　[FA03 · v0 Forward · 盯住一条跨边界的查询](flashattention/FA03.md)

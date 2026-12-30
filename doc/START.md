@@ -1,16 +1,30 @@
-# 从输出反推 GPU 注意力核
+# 从一行输出推到一条 GPU 指令
 
-面试官给出两个形状。一个是 70 行查询看 130 个键，另一个是 4 个请求各生成一个 token，32 个查询头共享 4 个 KV 头，历史长 128K。你会先把哪一维分给 CTA？如果这一步换了，后面的寄存器、同步与归约要跟着怎么换？
+在纸上写出 O[i,d]，接着问三个问题。**谁能独自写完它？哪些值必须活到最后？一旦换了写者，怎样证明付出的通信值得？** 用这三个问题贯穿训练、解码和写页。
 
-[顶层设计方法](DESIGN.md)　·　[FlashDecoding 优化推演](DECODE_OPT.md)　·　[交互式寄存器排布](layout.html)　·　[面试白板题](INTERVIEW.md)　·　[构建与验证](BUILD.md)
+![从一个输出坐标开始，带着证据回到设计](images/course.svg)
 
-![从一个具体查询头追到输出](images/path.svg)
+## 推荐路线
 
-**第一次读 FlashDecoding**　打开 [E01 到 E06 实验课](../src/flashdecoding/versions/history/README.md)，依次回答三个问题。E01 和 E02 的同一个 K 元素由谁搬、谁读？E03 的 64 B 栈帧能否证明有 spill？E05a 同一行的两个半 warp 可以直接加分子，E05b 的不同 warp 为何要加权？
+1. [顶层设计](DESIGN.md) → [三条优化路线](ROADMAP.md)。先给每次改动画一张工作划分图。
+2. [寄存器一](study/S12.md) → [六](study/S17.md)。边读边做 [8 个编译实验](lab/README.md)，把逻辑槽、机器操作数和资源计数分清。
+3. [全部概念课](study/README.md) 按需读。查 [GPU](study/S09.md)、[CUDA API](study/S10.md)、[CuTe](study/S11.md) 或 [符号](GLOSSARY.md)。
+4. [源码目录与文件反查](coding/README.md)。每条线先读 00，再带着主例复算关键坐标。
+5. [性能证据](EVIDENCE.md) → [Qwen4 联测](INTEGRATION.md) → [白板问答](INTERVIEW.md)。用一个失败实验检查自己的解释。
 
-推理主线从 [原始核白板推导](NAIVE.md) 开始。先追踪物理页 7 上的一列，再对照 [分段与草稿验证](../src/flashdecoding/EVOLUTION.md) 和 [寄存器旋转与写页](../src/fused_ops/EVOLUTION.md)。用 [M3 同输入实测](M3.md) 检查每个推断，区分页池格式、MMA 精度和计时窗口。
+| 读哪条线 | 先在纸上算 | 最后应能解释 |
+|---|---|---|
+| [FlashAttention · 10 篇](coding/flashattention/README.md) | D64，lane 11 的第 23 槽 | C→A、异步交接、64 步重块怎样拆成 5 份 |
+| [FlashDecoding · 17 篇](coding/flashdecoding/README.md) | H 主例中位置 10119、头 21、列 24 | E01 以来谁在读 K，为什么冲突少了仍可能更慢 |
+| [Fused Ops · 9 篇](coding/fused_ops/README.md) | D256 的列 19、51 | 同一对列如何从跨 warp 共享变成寄存器交换 |
 
-训练主线先读 [v0 到 v2 的设计与反例](../src/flashattention/EVOLUTION.md)，再从 [同一批输入的实测](M2.md) 核对收益。后续章节中链接到顶层 forward.cu、backward.cu 的逐行走读保留 v0，用来对照新版的分工与同步变化。
+本地打开 [布局实验](layout.html) 操作控件。GitHub 直接显示的是 HTML 源文。只想复习解码，可沿 [教学原始核](NAIVE.md) → [历史源码校验](../src/flashdecoding/versions/history/README.md) → [分段推导](DECODE_OPT.md) → [FD13](coding/flashdecoding/FD13.md) 阅读。
+
+## 今天只做一件事
+
+- **准备改源码**　先看[构建、版本及接口](BUILD.md)，工作目录取仓库根。`bash scripts/offline.sh` 核对文档和归档。需要设备的命令另行运行。
+- **准备面试**　用 [FD06](coding/flashdecoding/FD06.md) 的反例讲一次退化。再翻 [S20](study/S20.md) 区分证据和猜想。
+- **核对数字**　直接找[证据索引](EVIDENCE.md)。历史、M1–M4 有不同编译和计时条件，同一形状也不代表同一轮。
 
 ## 先试着交出三幅图
 
@@ -18,13 +32,13 @@
 2. **布局图**。挑一个元素，写出它的物理偏移、拷贝线程、运算线程和落在寄存器的槽号。三次分配可以不同。
 3. **生存期图**。标出每块共享内存的最后一次读和下一次写。给每个长寿命寄存器写一句“为什么必须留到这里”。
 
-时间紧就按 [设计](DESIGN.md) → [解码](DECODE_OPT.md) → [面试](INTERVIEW.md) 读。准备改代码时先跑 `bash scripts/offline.sh`，设置好 `CUTLASS_INC` 后运行 `bash scripts/check_layout.sh`，再按下表找具体实现。
-
 ## 从算子走到 Qwen4
 
-先用 [三栈与整模表](M4.md) 确定要解释的差异。回到 [第七章](study/S07_fusion.md) 画 rank 0 的一行交错投影，在 [第四章](study/S04_decode.md) 标出新槽和历史段，最后沿 [第八章代码](coding/C08_bench.md) 找到计时的起止位置。只看 10 层局部投影会漏掉通信和 30 层 GDN。要解释整模毫秒数，请把页表适配、调度器与稀疏语义也列在白板上。
+按 [单层 → 十层 → TP2](INTEGRATION.md) 逐层扩大计时窗。先写清每层增加了哪些投影、门控、页表和调度，再解释速度差异。
 
 ## 八章，两种读法
+
+以下是按问题查找的原八组实验，按版本精读请用[新目录](coding/README.md)。
 
 | 先推导 | 再跟源码 | 合上文档后应能做到 |
 |---|---|---|

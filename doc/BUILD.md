@@ -1,5 +1,9 @@
 # 构建、调用与测试
 
+[课程入口](START.md) · [版本对应表](ROADMAP.md) · [原始记录索引](EVIDENCE.md)
+
+**只读文档时**　执行 `bash scripts/offline.sh`，可选 `node tests/layout_page.js` 检查交互计算。另见 [R01–R08](lab/README.md) 的离线编译命令，不需要启动设备。下方的 GPU 对拍、性能和整模复测是独立步骤。
+
 所有命令从项目根目录执行。优先使用激活后的 Linux CUDA 环境，确认 `python3`、`nvcc` 和目标卡正确。构建脚本不会下载依赖或安装系统软件。
 
 ## 1 选择入口

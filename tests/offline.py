@@ -241,6 +241,24 @@ def check_docs():
     import xml.etree.ElementTree as ET
     docs=root/'doc'
     assert all(len(list((docs/d).glob("*.md")))>=8 for d in ("study","coding"))
+    # 按真实课程核对入口，兼容页 C01–C08 不能替代版本专题。
+    study = (docs/'study/README.md').read_text()
+    for i in range(1, 22):
+        [chapter] = (docs/'study').glob(f"S{i:02}*.md")
+        assert f"({chapter.name})" in study, chapter
+    for name, prefix, count in (("flashattention","FA",10),("flashdecoding","FD",17),("fused_ops","FU",9)):
+        folder = docs/'coding'/name
+        index = (folder/'README.md').read_text()
+        for i in range(count):
+            chapter = folder/f"{prefix}{i:02}.md"
+            body = chapter.read_text()
+            assert f"({chapter.name})" in index, chapter
+            assert body.index("## 先做决定") < body.index("```") < body.index("## 合上代码推一遍"), chapter
+            assert ".svg)" in body and "#L" in body, chapter
+    matrix = (docs/'coding/README.md').read_text()
+    for src in (root/'src').glob("*/versions/*/*"):
+        if src.suffix in {".cu",".cuh",".cpp"}:
+            assert f"(../../{src.relative_to(root)})" in matrix, src
     refs=set()
     num=0
     for f in [root/'README.md',root/'practice/README.md',*docs.rglob("*.md"),
@@ -263,14 +281,14 @@ def check_docs():
             elif anchor and p.suffix == ".html":
                 assert f'id="{anchor}"' in p.read_text(), (f, rel)
         for path,a,b,body in re.findall(
-                r'\]\((\.\./\.\./[^)]+)#L(\d+)-L(\d+)\)\n\n```\w+\n(.*?)\n```',text,re.S):
+                r'\]\(((?:\.\./)*[^)\n]+)#L(\d+)-L(\d+)\)\n\n```\w+\n(.*?)\n```',text,re.S):
             src=(f.parent/path).read_text().splitlines()
             assert body==dedent('\n'.join(src[int(a)-1:int(b)])), (f,path,a,b)
             num+=1
     for svg in (docs/'images').glob('*.svg'):
         ET.parse(svg)
         assert svg in refs,svg
-    assert num>=88,num
+    assert num>=200,num
     print(f"PASS  local links, {len(refs)} diagrams, {num} excerpts match source")
 
 

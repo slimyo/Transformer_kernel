@@ -1,5 +1,9 @@
 # FlashDecoding 的优化方法 · 先算清 1 GiB 怎么读
 
+[整条迭代线](coding/flashdecoding/README.md) · [E03 退化](coding/flashdecoding/FD06.md) · [v1 冲突反例](coding/flashdecoding/FD13.md) · [调度实验](layout.html#splits)
+
+![从一个逻辑 token 到合并输出](images/decodepath.svg)
+
 [目录](START.md)　·　[顶层设计](DESIGN.md)　·　[v2 调度](../src/flashdecoding/versions/v2_sm120_fp8_tc_mtp_varlen/schedule.cuh)　·　[v0 核](../src/flashdecoding/flash_decoding_cute.cu)　·　[面试练习](INTERVIEW.md)
 
 如果要复原第一次优化，先读 [E01 → E06 源码实验课](../src/flashdecoding/versions/history/README.md)。本页从已经包含半 warp 点积和 FP8 MMA 的 v0 出发，再走到今天的 v2。

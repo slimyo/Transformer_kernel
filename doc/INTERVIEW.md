@@ -1,5 +1,15 @@
 # 面试白板 · 从题目推到实现
 
+[80 题自测](#80-道口述题) · [三条路线](ROADMAP.md) · [归档](EVIDENCE.md)
+
+**30 秒**　选一个固定形状，说明输出归属、最贵的交接、改动和一个反例。**90 秒**　沿下面三段选一个案例。**5 分钟**　补画一次寄存器和流水。**15 分钟**　加上对照条件、失败路线和下一次实验。
+
+## 90 秒讲清融合写页
+
+> 先画 Q、Gate、K、V 四个去向。Gate 不参与归一化，V 不旋转。v0 用一整块处理一个头，归约和伙伴读取都要跨 warp。v1 的 D256 特化让每条 lane 持有八个 BF16。列 19、51 的距离恰好是四条 lane，角度又由 lane 19 提供。保留舍入边界后，可以在寄存器中交换并直接写物理槽。T1、8/1 BF16 的 Graph 每次 1.536 μs，对照的 SGLang 融合加写页为 2.496 μs。同形状的 FP8 版本反而慢于自己的 v0，因此我会按精度和 T 分开报告。
+
+[追到实际交换指令](coding/fused_ops/FU04.md) · [核对窗口](M3.md#前处理全矩阵)
+
 [目录](START.md)　·　[设计方法](DESIGN.md)　·　[解码优化](DECODE_OPT.md)　·　[寄存器实验](layout.html)
 
 ## 90 秒讲清训练优化
@@ -129,3 +139,326 @@ KV 仍为 1 GiB，理想 FLOP/B 从 8 降到 4，工作区减半，Stage 1 仍�
 3. **展开越多越好吗？**　NVCC 13 提前展开多轮页地址和片段时，多个临时值可能同时存活。拿 [FD 实验](../src/flashdecoding/EVOLUTION.md) 的迭代记录核对 ptxas stack、spill loads/stores，再查 NCU 的 local 扇区。缩短地址生存期后要复测时间。只看寄存器总数看不到编译器已经移到 local 的值。
 4. **E19 的 long scoreboard 降了就赢了吗？**　E18 多 warp 查 TMA 相位，E19 改由单个发起线程查。其他 warp 可能在 CTA barrier 等它。需要一起查看 [反向走读](coding/C03_backward.md) 中的相位、字节和 [同轮耗时](M2.md)。
 5. **D256 能否只靠降低寄存器提高驻留度？**　一个 CTA 的 Q 是 32 KiB，双缓冲 K/V 共 64 KiB，两个块需要 192 KiB。sm_120 上 96 KiB 已限到一个块，四个 warp 的理论上限为 8.33%。缩小 tile 再估算增加的循环和访存，才有第二个方案。
+
+## 80 道口述题
+
+先给自己 30 秒画图，再说依据。前 44 道按概念复习，后 36 道链接到每篇源码末尾的折叠答案。
+
+
+### GPU 与读取
+
+<details><summary>1．grid 有 1120 块，能同时驻留多少块？</summary>
+
+先逐 SM 算块、warp、寄存器、共享四个上界，再结合总 SM 数和网格取小。1120 只说明发射量。　[回到推导](study/S09.md)
+
+</details>
+
+<details><summary>2．32 条 lane 读连续 float，为什么可能跨五个 sector？</summary>
+
+128 B 的请求若起点相对 32 B 边界偏 4 B，末尾落到下一扇区。　[回到推导](study/S09.md)
+
+</details>
+
+<details><summary>3．多发几条独立 FMA 属于哪类并行？</summary>
+
+同一线程不同数据依赖链是 ILP。另一 warp 在等待期工作属于线程级并行。　[回到推导](study/S09.md)
+
+</details>
+
+<details><summary>4．什么情况下不用急着追求 occupancy？</summary>
+
+检查当前是否已有足够可发射指令。减少寄存器以提高驻留若增加 spill，整体可能变慢。　[回到推导](study/S09.md)
+
+</details>
+
+<details><summary>5．XOR 通信会自动相加吗？</summary>
+
+只取对方操作数。蝶形求和需在每一步显式相加并把新值送入下一步。　[回到推导](study/S10.md)
+
+</details>
+
+<details><summary>6．为什么最后一次 async 等待容易错？</summary>
+
+末轮没有新组托住当前组，允许一组在途可能放过唯一仍未完成的组。　[回到推导](study/S10.md)
+
+</details>
+
+<details><summary>7．原子加为什么还要清零？</summary>
+
+操作读取目的旧值，未初始化的梯度缓冲会作为额外加数。　[回到推导](study/S10.md)
+
+</details>
+
+<details><summary>8．全块屏障可以随意放到 if 中吗？</summary>
+
+必须保证该屏障的参与条件对整个所需线程集合一致，部分线程跳过则不满足同步契约。　[回到推导](study/S10.md)
+
+</details>
+
+<details><summary>9．快路径为什么检查行 stride？</summary>
+
+基址对齐只保证首行，若行距不是相同对齐的倍数，下一行就可能失去向量读取条件。　[回到推导](study/S10.md)
+
+</details>
+
+<details><summary>10．Stride 是否总以字节表示？</summary>
+
+CuTe 的普通元素布局以元素计。转换到指令地址时再乘元素宽度，检查指针类型是否改变。　[回到推导](study/S11.md)
+
+</details>
+
+
+### 寄存器与执行
+
+<details><summary>11．为什么逻辑转置未必搬数据？</summary>
+
+可用同一存储配合交换坐标的函数。若消费者要求别的 lane 持有值，仍要安排通信。　[回到推导](study/S11.md)
+
+</details>
+
+<details><summary>12．怎么判断 Swizzle 没破坏 16 B 向量？</summary>
+
+BF16 要保留低三位元素索引，FP8 要保留低四位，再检查首地址对齐。　[回到推导](study/S11.md)
+
+</details>
+
+<details><summary>13．float4 在源码中只有一个名字，为何不能按一个字预算？</summary>
+
+四个 32 bit 分量表示完整值需要四个字，编译器还可以分别决定生存期。　[回到推导](study/S12.md)
+
+</details>
+
+<details><summary>14．同名 R8 能否直接指向伙伴的值？</summary>
+
+不同 lane 有独立上下文，使用 shuffle 或共享内存完成交接。　[回到推导](study/S12.md)
+
+</details>
+
+<details><summary>15．每线程寄存器增加，为什么每块反而减少？</summary>
+
+块线程数也变了。80×256 大于 160×32，驻留还要检查粒度。　[回到推导](study/S12.md)
+
+</details>
+
+<details><summary>16．如何将两个 BF16 作为一次通信？</summary>
+
+低高半字打包，保证两项来自同一伙伴，交换后取各自半字再解释为 BF16。　[回到推导](study/S13.md)
+
+</details>
+
+<details><summary>17．0x7362 选择哪些字节？</summary>
+
+按低到高选 2、6、3、7，对应 a2、b2、a3、b3。　[回到推导](study/S13.md)
+
+</details>
+
+<details><summary>18．把 FP16 位串重解释成 BF16 会发生什么？</summary>
+
+指数与有效位字段边界不同，数值一般改变。必须明确要保位还是保值。　[回到推导](study/S13.md)
+
+</details>
+
+<details><summary>19．m16n8k16 的 A 为什么每线程有四个打包字？</summary>
+
+16×16 个半精度除以 32 得八项，每两项一字。　[回到推导](study/S14.md)
+
+</details>
+
+<details><summary>20．lane 11 拿到 C 的哪四项？</summary>
+
+g=2、t=3，行 2 和 10，列 6 和 7 的笛卡尔积。　[回到推导](study/S14.md)
+
+</details>
+
+<details><summary>21．为什么 C 到 A 的重解释不需要跨线程？</summary>
+
+n8 号分成两级后同一 lane 的线性槽号相同。压成 BF16 的数值转换另计。　[回到推导](study/S14.md)
+
+</details>
+
+<details><summary>22．何时考虑缩小展开？</summary>
+
+已有大量同时活跃的未来片段，检查是否可把加载靠近首次使用，同时验证是否损失 ILP。　[回到推导](study/S15.md)
+
+</details>
+
+<details><summary>23．栈帧能否代替 spill 数据？</summary>
+
+E03 的 64 B 栈帧与零 spill 可以同时出现。分列核对 stores、loads 和动态访问。　[回到推导](study/S16.md)
+
+</details>
+
+<details><summary>24．有 local 指令就一定溢出了吗？</summary>
+
+可寻址数组也可能落到 local，先对准模板实例再看 ptxas 和指令来源。　[回到推导](study/S16.md)
+
+</details>
+
+<details><summary>25．压缩寄存器后什么现象会推翻收益预测？</summary>
+
+若读取等待增加或跨过的资源阈值并未提高驻留，最终窗口可能无改善。　[回到推导](study/S17.md)
+
+</details>
+
+
+### 从算子到验证
+
+<details><summary>26．为什么保存 LSE 可以跨 CTA 合并？</summary>
+
+它恢复了局部均值对应的相对质量。减去共同最大值后指数可稳定地加权。　[回到推导](study/S01_online.md)
+
+</details>
+
+<details><summary>27．空段有什么单位元？</summary>
+
+分母、分子为零，对数质量为负无穷。所有段为空要单独定义输出。　[回到推导](study/S01_online.md)
+
+</details>
+
+<details><summary>28．K 零填充后为什么还要 mask？</summary>
+
+零分数参与 exp 会给分母加一，甚至成为新最大值。　[回到推导](study/S02_forward.md)
+
+</details>
+
+<details><summary>29．dV 为何无需再乘打分比例？</summary>
+
+比例在 QK 路径上。dV 直接来自 P 转置乘 dO。　[回到推导](study/S03_backward.md)
+
+</details>
+
+<details><summary>30．δ 为什么只要 O 和 dO？</summary>
+
+对 V 的加权和就是 O，将点积与权重和交换即可。　[回到推导](study/S03_backward.md)
+
+</details>
+
+<details><summary>31．GQA 八个头共用 K，DRAM 一定少八倍吗？</summary>
+
+请求复用上限不等于 DRAM 缺失，先前的请求也可能命中缓存。　[回到推导](study/S04_decode.md)
+
+</details>
+
+<details><summary>32．半 warp 怎么使向量宽度恢复到 16 B？</summary>
+
+128 列除以 16 得每人八个双字节元素。　[回到推导](study/S05_d128.md)
+
+</details>
+
+<details><summary>33．为什么 K 与 V 的比例不能对调？</summary>
+
+K 决定 softmax 的分布，V 线性作用在最终加权结果。　[回到推导](study/S06_fp8.md)
+
+</details>
+
+<details><summary>34．第一处分叉怎么查？</summary>
+
+固定槽与角度，先查拆头，再查归一化、旋转和量化，保留未写槽作为哨兵。　[回到推导](study/S07_fusion.md)
+
+</details>
+
+<details><summary>35．物理页打乱会改变可见历史吗？</summary>
+
+只改变存储映射。可见性由请求内的逻辑位置和 mask 决定。　[回到推导](study/S18.md)
+
+</details>
+
+<details><summary>36．草稿四行最后都读到同一位置合理吗？</summary>
+
+右下因果时每行可见长度递增，需分别核对四个后缀边界。　[回到推导](study/S18.md)
+
+</details>
+
+<details><summary>37．为什么保留不支持的基线？</summary>
+
+避免选择性丢弃不利形状，换页长后性能已不再同条件。　[回到推导](study/S08_bench.md)
+
+</details>
+
+<details><summary>38．只看静态共享有什么风险？</summary>
+
+遗漏启动时的动态共享，可能错误估计每 SM 驻留块数。　[回到推导](study/S19.md)
+
+</details>
+
+<details><summary>39．等待样本减少一定缩短时间吗？</summary>
+
+等待可以转移到其他屏障，比例的分母也可能变化。先看完整计时。　[回到推导](study/S20.md)
+
+</details>
+
+<details><summary>40．如何拆开两项同时变化的因素？</summary>
+
+用两乘二实验固定其他条件，比较每个水平下的差异，检查交互。　[回到推导](study/S21.md)
+
+</details>
+
+<details><summary>41．为什么标称 MFU 会大于 100%？</summary>
+
+先检查 FLOP 和窗口，再看实际频率高于标称时峰值分母是否过小。　[回到推导](study/S21.md)
+
+</details>
+
+<details><summary>42．十层的 TP2 为何不代表双卡端到端？</summary>
+
+只执行 rank 0 分片，缺少另一卡和跨卡归约，整模还有其他层和调度。　[回到推导](INTEGRATION.md)
+
+</details>
+
+<details><summary>43．首 ID 一致够不够？</summary>
+
+不足。后续分歧改变后续输入，不能把不同轨迹的时间报告成同轨迹加速。　[回到推导](INTEGRATION.md)
+
+</details>
+
+<details><summary>44．576 行探针是否覆盖图像编码器？</summary>
+
+没有。它构造三轴位置，只检查位置与注意力接入。　[回到推导](INTEGRATION.md)
+
+</details>
+
+
+### FlashAttention 现场推导
+
+- 45．[FA00 · 4K 因果为什么比同长非因果更值得切段？](coding/flashattention/FA00.md#合上代码推一遍)
+- 46．[FA01 · 如果只比较 DSL/C++ forward，能说明训练更快吗？](coding/flashattention/FA01.md#合上代码推一遍)
+- 47．[FA02 · Q 的逻辑片段每线程占几个 32 bit 字？](coding/flashattention/FA02.md#合上代码推一遍)
+- 48．[FA03 · 如果因果扫描从第二块逆序开始，第一步有几个有效 key？](coding/flashattention/FA03.md#合上代码推一遍)
+- 49．[FA04 · Nk>Nq 且左上因果时，完全不可见的 K 块能直接返回吗？](coding/flashattention/FA04.md#合上代码推一遍)
+- 50．[FA05 · 若把两次 fetch 合并成一组，还能照抄 wait<1> 吗？](coding/flashattention/FA05.md#合上代码推一遍)
+- 51．[FA06 · ordinal 为 0、1、2、3 时等待哪一对值？](coding/flashattention/FA06.md#合上代码推一遍)
+- 52．[FA07 · 假如 N=4100，能把对数分母的合并公式照搬吗？](coding/flashattention/FA07.md#合上代码推一遍)
+- 53．[FA08 · nq=3、nk=1、右下因果，逐行能看到几个 key？](coding/flashattention/FA08.md#合上代码推一遍)
+- 54．[FA09 · 为什么某些结果按标称峰值超过 100%？](coding/flashattention/FA09.md#合上代码推一遍)
+
+### FlashDecoding 现场推导
+
+- 55．[FD00 · B4、32/4、S=70。每个段都要给每个 Q 头写一个 FP32 向量和一个标量，工作区多大？](coding/flashdecoding/FD00.md#合上代码推一遍)
+- 56．[FD01 · 把第一段复制为两行相同元素，局部输出变吗？](coding/flashdecoding/FD01.md#合上代码推一遍)
+- 57．[FD02 · 访问位置 10127 和 10128，物理行连续吗？](coding/flashdecoding/FD02.md#合上代码推一遍)
+- 58．[FD03 · 为什么更新完概率之后还要另一道屏障？](coding/flashdecoding/FD03.md#合上代码推一遍)
+- 59．[FD04 · 如果把每行 Q 的 CTA 增加一倍，组内重复请求会自动减少吗？](coding/flashdecoding/FD04.md#合上代码推一遍)
+- 60．[FD05 · 只剩一个 tile，若一直 wait<1> 有何危险？](coding/flashdecoding/FD05.md#合上代码推一遍)
+- 61．[FD06 · 怎样检验 ILP 是否是退化主因？](coding/flashdecoding/FD06.md#合上代码推一遍)
+- 62．[FD07 · S=70，线程 5 与 6 分别读几段？](coding/flashdecoding/FD07.md#合上代码推一遍)
+- 63．[FD08 · 两个半 warp 分别独立归一化之后还可相加吗？](coding/flashdecoding/FD08.md#合上代码推一遍)
+- 64．[FD09 · 页池是 FP8，为什么还要跟踪 FP16 指令？](coding/flashdecoding/FD09.md#合上代码推一遍)
+- 65．[FD10 · 如何拆出按需加载与展开因子的贡献？](coding/flashdecoding/FD10.md#合上代码推一遍)
+- 66．[FD11 · 怎样检查历史代码身份？](coding/flashdecoding/FD11.md#合上代码推一遍)
+- 67．[FD12 · 若历史只有一个有效段，是看有效段数量还是 host 分配的 S 决定直接出口？](coding/flashdecoding/FD12.md#合上代码推一遍)
+- 68．[FD13 · 为什么 CTA 更多，仍不能保证延迟隐藏更好？](coding/flashdecoding/FD13.md#合上代码推一遍)
+- 69．[FD14 · 要判断整块优化的贡献该固定什么？](coding/flashdecoding/FD14.md#合上代码推一遍)
+- 70．[FD15 · M=4 且最终总长为 100，四行分别最多看到多少个位置？](coding/flashdecoding/FD15.md#合上代码推一遍)
+- 71．[FD16 · v2 的 Stage 2 DRAM 从 v0 的 874240 B 增至 4640000 B，是优化失败吗？](coding/flashdecoding/FD16.md#合上代码推一遍)
+
+### Fused Ops 现场推导
+
+- 72．[FU00 · Gate 为什么也要写出？](coding/fused_ops/FU00.md#合上代码推一遍)
+- 73．[FU01 · 第二行 Q3 的第 19 列在输入和输出的偏移各是多少？](coding/fused_ops/FU01.md#合上代码推一遍)
+- 74．[FU02 · 只融合 K 的量化与 scatter，可省哪条边？](coding/fused_ops/FU02.md#合上代码推一遍)
+- 75．[FU03 · 若 x 全零，权重偏移 1 会让输出全一吗？](coding/fused_ops/FU03.md#合上代码推一遍)
+- 76．[FU04 · D128 下列 19 与 51 由谁持有？](coding/fused_ops/FU04.md#合上代码推一遍)
+- 77．[FU05 · Hkv=2、D256、slot=119、KV 头 1、列 19，字节偏移？](coding/fused_ops/FU05.md#合上代码推一遍)
+- 78．[FU06 · 把第二道屏障改成 __syncwarp 可以吗？](coding/fused_ops/FU06.md#合上代码推一遍)
+- 79．[FU07 · 如果调用者关闭 round_norm，能否无条件沿用专用核？](coding/fused_ops/FU07.md#合上代码推一遍)
+- 80．[FU08 · 是否能在简历中写所有精度下 v1 都比 v0 快？](coding/fused_ops/FU08.md#合上代码推一遍)
