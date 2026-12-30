@@ -20,6 +20,14 @@
 
 本地打开 [布局实验](layout.html) 操作控件。GitHub 直接显示的是 HTML 源文。只想复习解码，可沿 [教学原始核](NAIVE.md) → [历史源码校验](../src/flashdecoding/versions/history/README.md) → [分段推导](DECODE_OPT.md) → [FD13](coding/flashdecoding/FD13.md) 阅读。
 
+## 从三个断点进入源码
+
+[21 篇实现精读与白板实验](coding/README.md#按实现精读) 保留在原有的 36 篇路线内。第一次读先各选一篇，查清同一个数在上一条和下一条指令间交给了谁。
+
+- [FA03 · 一条 lane 的第 23 槽](coding/flashattention/FA03.md) 先反查概率坐标，再推回下一次乘法的 A 操作数。
+- [FD03 · 同一列的三个写者与读者](coding/flashdecoding/FD03.md) 先按最简单的双阶段实现定位数值边界，再从 [历史 E01](coding/flashdecoding/FD04.md) 重走演进。
+- [FU02 · 归一化到写页](coding/fused_ops/FU02.md) 先留住中间值，沿同一对旋转列走到 [v0](coding/fused_ops/FU06.md) 与 [v1](coding/fused_ops/FU07.md)。
+
 ## 今天只做一件事
 
 - **准备改源码**　先看[构建、版本及接口](BUILD.md)，工作目录取仓库根。`bash scripts/offline.sh` 核对文档和归档。需要设备的命令另行运行。

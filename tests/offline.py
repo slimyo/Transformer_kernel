@@ -236,6 +236,58 @@ def check_m4():
     print("PASS  M4 resources, clocks, prefill, real weights, 10+1 layers, TP2 streams and negative controls")
 
 
+def check_walkthroughs():
+    """核对长篇清单和正文的对应关系。摘录内容由 check_docs 逐段与源码比对。"""
+    coding = root / 'doc/coding'
+    matrix = (coding / 'README.md').read_text()
+    tracks = (
+        ('flashattention', 'FA', 'A', range(3, 9)),
+        ('flashdecoding', 'FD', 'B', (*range(3, 11), 12, 13, 14, 15)),
+        ('fused_ops', 'FU', 'C', (2, 6, 7)),
+    )
+    covered, labs = set(), set()
+    for op, prefix, series, chapters in tracks:
+        folder = coding / op
+        index = (folder / 'README.md').read_text()
+        for n, i in enumerate(chapters, 1):
+            key = f'{prefix}-{series}{n:02}'
+            path = folder / f'{prefix}{i:02}.md'
+            text = path.read_text()
+            prose = re.sub(r'```.*?```', '', text, flags=re.S)
+            han = len(re.findall(r'[\u4e00-\u9fff]', prose))
+            assert len(text) >= 24206 and han >= 4889, (path, len(text), han)
+            assert key in index and key in prose, path
+            assert len(set(re.findall(r'!\[.*?\]\(([^)]+\.svg)\)', prose))) >= 4, path
+            qa = prose.split('## 8 面试追问与答题要点')[1].split('### 90 秒口述')[0]
+            questions = re.findall(r'^\d+\. \*\*(.+?)\*\*', qa, flags=re.M)
+            assert len(set(questions)) >= 15 and '### 90 秒口述' in prose, path
+            assert '<details>' in prose and '</details>' in prose, path
+
+            # 仅检查语法。普通离线测试不执行 Markdown 中的任意代码。
+            [title] = re.findall(r'^### 白板实验 · (.+)$', prose, re.M)
+            lab = text.split('### 白板实验 · ')[1].split('```python\n')[1].split('\n```')[0]
+            tree = ast.parse(lab, filename=str(path))
+            assert any(isinstance(node, ast.Assert) for node in ast.walk(tree)), path
+            assert lab not in labs, path
+            labs.add(lab)
+
+            refs = re.findall(r'\]\(([^)\n]+)#L\d+-L\d+\)\n\n```\w+', text)
+            # E05b 保留在历史快照里，不能让后继的 v0 代替它通过覆盖检查。
+            expected = ('/tests/fixtures/20261227/src/flashdecoding/flash_decoding_cute.cu'
+                        if key == 'FD-B08' else f'/src/{op}/versions/')
+            assert any(expected in ref for ref in refs), path
+            covered.update((folder / ref).resolve() for ref in refs)
+            [row] = [line for line in matrix.splitlines() if line.startswith(f'| {key} |')]
+            assert f'({op}/{path.name})' in row, path
+            summary = f'| {title} | {len(text)} | {han} | {len(refs)} |'
+            assert row.endswith(summary), (path, summary)
+    for src in (root / 'src').glob('*/versions/*/*'):
+        if src.suffix in {'.cu', '.cuh', '.cpp'}:
+            assert src.resolve() in covered, src
+    print(f'PASS  {len(labs)} CuTe walkthroughs, chapter counts, exercises, Q&A and version coverage')
+
+
+
 def check_docs():
     from textwrap import dedent
     import xml.etree.ElementTree as ET
@@ -304,3 +356,4 @@ if __name__=='__main__':
     check_records()
     check_m4()
     check_docs()
+    check_walkthroughs()

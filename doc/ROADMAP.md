@@ -4,6 +4,8 @@
 
 **直接看迭代图**　[FlashAttention](#flashattention--d64-因果训练与宽头分支) · [FlashDecoding](#先看迭代关系--flashdecoding-为什么这样改) · [Fused Ops](#fused-ops--先删中间写回再删跨-warp-共享)
 
+[按实现进入 21 篇长篇](coding/README.md#按实现精读)。看图时给每条边写一个可证伪的预测。比如将一个线程块缩到一个 warp 后共享访问可能改善，但总段数增加，归并开销也会改变。到 [FD13](coding/flashdecoding/FD13.md) 查实际反例，在 [FD14](coding/flashdecoding/FD14.md) 看如何分两轮固定变量。
+
 ## FlashAttention · D64 因果训练与宽头分支
 
 ![FlashAttention 从 v0 到 v1 分开安排前反向，在 v2 按输入选择配对、复用 v1 或 GQA 前向](images/fa-why.svg)
