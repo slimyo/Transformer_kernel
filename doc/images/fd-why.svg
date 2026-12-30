@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 846" role="img"><title>FlashDecoding  ·  为什么上一版还要改？</title>
+<rect width="980" height="846" rx="16" fill="#f4f8fc"/>
+<g font-family="system-ui,sans-serif">
+<text x="28" y="43" text-anchor="start" font-weight="700" font-size="25" fill="#142f46">FlashDecoding  ·  为什么上一版还要改？</text>
+<text x="28" y="82" text-anchor="start" font-weight="600" font-size="19" fill="#466277">01   先改同一份 KV 由谁读，再改块内计算和归约</text>
+<rect x="24" y="102" width="206" height="109" rx="9" fill="white" stroke="#205a90" stroke-width="2"/>
+<text x="127.0" y="133" text-anchor="middle" font-weight="700" font-size="19" fill="#205a90">E01 · 按 Q 头切段</text>
+<text x="127.0" y="163" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">多头重复请求 KV</text>
+<text x="127.0" y="191" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">线程 0 更新概率</text>
+<path d="M235,155H260l-7,-6m7,6l-7,6" fill="none" stroke="#547387" stroke-width="2.3"/>
+<rect x="266" y="102" width="206" height="109" rx="9" fill="white" stroke="#205a90" stroke-width="2"/>
+<text x="369.0" y="133" text-anchor="middle" font-weight="700" font-size="19" fill="#205a90">E02 · 按 KV 头共享</text>
+<text x="369.0" y="163" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">一组头共用双槽</text>
+<text x="369.0" y="191" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">点积仍有长依赖</text>
+<path d="M477,155H502l-7,-6m7,6l-7,6" fill="none" stroke="#547387" stroke-width="2.3"/>
+<rect x="508" y="102" width="206" height="109" rx="9" fill="white" stroke="#205a90" stroke-width="2"/>
+<text x="611.0" y="133" text-anchor="middle" font-weight="700" font-size="19" fill="#205a90">E03 · 四路交错</text>
+<text x="611.0" y="163" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">增加独立点积</text>
+<text x="611.0" y="191" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">临时量多，P 组变慢</text>
+<path d="M719,155H744l-7,-6m7,6l-7,6" fill="none" stroke="#547387" stroke-width="2.3"/>
+<rect x="750" y="102" width="206" height="109" rx="9" fill="white" stroke="#205a90" stroke-width="2"/>
+<text x="853.0" y="133" text-anchor="middle" font-weight="700" font-size="19" fill="#205a90">E04 · 缩短生存期</text>
+<text x="853.0" y="163" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">打包读，分数入共享</text>
+<text x="853.0" y="191" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">两 warp 合并权重</text>
+<path d="M853 211V234H172" stroke="#627e94" fill="none" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M172 234V263l-6 -8m6 8l6 -8" stroke="#627e94" fill="none" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M490 234V263l-6 -8m6 8l6 -8" stroke="#627e94" fill="none" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M808 234V263l-6 -8m6 8l6 -8" stroke="#627e94" fill="none" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="24" y="270" width="296" height="137" rx="9" fill="white" stroke="#205a90" stroke-width="2"/>
+<text x="172.0" y="301" text-anchor="middle" font-weight="700" font-size="19" fill="#205a90">同型 D256 · 保留 E04</text>
+<text x="172.0" y="331" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">32 lane 各拿 8 列</text>
+<text x="172.0" y="359" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">每人已有 16 B</text>
+<text x="172.0" y="387" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">保留整 warp 点积</text>
+<path d="M172 407V429" stroke="#627e94" fill="none" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="342" y="270" width="296" height="137" rx="9" fill="white" stroke="#007065" stroke-width="2"/>
+<text x="490.0" y="301" text-anchor="middle" font-weight="700" font-size="19" fill="#007065">同型 D128 · E05a</text>
+<text x="490.0" y="331" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">整 warp 每人只剩 8 B</text>
+<text x="490.0" y="359" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">改成 16 lane 一行</text>
+<text x="490.0" y="387" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">恢复到每人 16 B</text>
+<path d="M490 407V429" stroke="#627e94" fill="none" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="660" y="270" width="296" height="137" rx="9" fill="white" stroke="#66409a" stroke-width="2"/>
+<text x="808.0" y="301" text-anchor="middle" font-weight="700" font-size="19" fill="#66409a">FP8 池 · E05b1 → E05b</text>
+<text x="808.0" y="331" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">为减读量而压缩 KV</text>
+<text x="808.0" y="359" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">Q 常驻带来寄存器压力</text>
+<text x="808.0" y="387" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">改为每个 k16 步重读 Q</text>
+<path d="M808 407V429" stroke="#627e94" fill="none" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M172 429H808" stroke="#627e94" fill="none" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M490 429V449l-6 -8m6 8l6 -8" stroke="#627e94" fill="none" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="24" y="456" width="932" height="85" rx="9" fill="#e1edf7" stroke="none" stroke-width="2"/>
+<text x="490" y="490" text-anchor="middle" font-weight="700" font-size="21" fill="#205a90">02   E05c 接入后端 → E06 / v0 固定比较基线</text>
+<text x="490" y="520" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">三条路径保留在同一份 CUDA 中。一次调用只选一条，分多段时共用合并核。</text>
+<path d="M490 541V568l-6 -8m6 8l6 -8" stroke="#627e94" fill="none" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="28" y="597" text-anchor="start" font-weight="600" font-size="19" fill="#466277">03   回到同一份 BF16 输入，看局部改善有没有缩短整体时间</text>
+<rect x="24" y="618" width="284" height="137" rx="9" fill="white" stroke="#205a90" stroke-width="2"/>
+<text x="166.0" y="649" text-anchor="middle" font-weight="700" font-size="19" fill="#205a90">v0 · 多 warp 分头</text>
+<text x="166.0" y="679" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">共享读冲突多</text>
+<text x="166.0" y="707" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">每段 8 个 warp</text>
+<text x="166.0" y="735" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">尝试缩小协作范围</text>
+<path d="M314,685H341l-7,-6m7,6l-7,6" fill="none" stroke="#547387" stroke-width="2.3"/>
+<rect x="348" y="618" width="284" height="137" rx="9" fill="white" stroke="#66409a" stroke-width="2"/>
+<text x="490.0" y="649" text-anchor="middle" font-weight="700" font-size="19" fill="#66409a">v1 · 一个 warp 一段</text>
+<text x="490.0" y="679" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">冲突下降，整次却更慢</text>
+<text x="490.0" y="707" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">总 warp 减半，合并变重</text>
+<text x="490.0" y="735" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">重新检查分段和取页</text>
+<path d="M638,685H665l-7,-6m7,6l-7,6" fill="none" stroke="#547387" stroke-width="2.3"/>
+<rect x="672" y="618" width="284" height="137" rx="9" fill="white" stroke="#007065" stroke-width="2"/>
+<text x="814.0" y="649" text-anchor="middle" font-weight="700" font-size="19" fill="#007065">v2 · 改分段和整块取页</text>
+<text x="814.0" y="679" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">增加独立段，整块简化寻址</text>
+<text x="814.0" y="707" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">尾块继续逐行保护</text>
+<text x="814.0" y="735" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">H 主例完整时间下降</text>
+<text x="490" y="798" text-anchor="middle" font-weight="400" font-size="17" fill="#466277">分叉表示不同输入需要不同分工。上下两组使用各自固定形状，时间不能直接串联。</text>
+</g></svg>
