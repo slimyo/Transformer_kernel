@@ -256,6 +256,8 @@ bash scripts/sanitize.sh "$run/sanitizer"  # 三个算子各跑三种检查
 | `get_ops("v1")` | v1 | v1 单查询 | 每头一个 warp，有预分配接口 |
 | `get_ops()` 或 `get_ops("v2")` | v2 | v2 单查询或多查询 | 同 v1 |
 
+**名字相同的两层选择**　`get_ops("v2")` 绑定的是算子实现，底层接口仍由调用者传入 S 和工作区。[M3 的 Paged("v2")](../bench/m3/decode.py) 在 `plan` 时选择 S、分配工作区，`run` 才执行。第 3 节旧驱动中的 `CuteBackend("v2")` 只选择 E06 的切分策略。复测前先记录实现、S、缓存格式与计时范围。以 B4、32/4 头、D128、128K、同型 BF16 为例，前者在 M3 选 70 段，后者选 13 段。
+
 ### 5.1 多查询
 
 在源码根目录运行。页表是 int32 [B,页表宽度]，每行按逻辑页顺序存物理页号。历史长度包含本次草稿块。长度必须在已分配范围内，所有有效页号须合法。每个样本的 m 从 0 开始，可见长度为 L-M+m+1。需要常规草稿验证时保证 L≥M。v1/v2 允许页长 1、16、64 和组大小 1 到 16。D128、D256 支持 FP16 或 BF16，页池同型或 E4M3FN。默认 FP8 只量化页池。
@@ -317,7 +319,7 @@ bash scripts/profile_m3.sh decode v2 "$run/v2_fp.csv" --fp8
 bash scripts/profile_m3.sh prep strong "$run/strong.csv" --fp8
 ```
 
-测外部实现需要设备上可导入 FlashInfer、SGLang 与 sgl_kernel。先用 `--mode smoke` 检查适配，另加 `--mode learn` 可运行[教学矩阵](NAIVE.md)。矩阵默认轮换 12 轮。输出 JSONL 首行是环境，随后每行包含一个形状以及各实现的精度、冷缓存与 32 层图循环样本。检查每项的 status，任何 unsupported、precision 或 error 都不能计作跑赢该后端。
+测外部实现需要设备上可导入 FlashInfer、SGLang 与 sgl_kernel。先用 `--mode smoke` 检查适配，另加 `--mode learn` 可运行[教学矩阵](NAIVE.md)。矩阵默认轮换 12 轮。输出 JSONL 首行是环境，随后每行包含一个形状以及各实现的精度、冷缓存与图回放样本（同一算子重复 32 次，计时除以 32）。检查每项的 status，任何 unsupported、precision 或 error 都不能计作跑赢该后端。
 
 ### 5.4 复算与分段消融
 

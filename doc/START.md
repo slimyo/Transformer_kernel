@@ -30,15 +30,20 @@
 | [02 前向布局](study/S02_forward.md) | [从 DSL 到 CuTe C++](coding/C02_forward.md) | 写出 C→A 的坐标恒等式，手算第 64 行 |
 | [03 梯度的归属](study/S03_backward.md) | [分离与融合反向](coding/C03_backward.md) | 解释 dSᵀ 何时需要共享交换，何时需要原子加 |
 | [04 分页与切分](study/S04_decode.md) | [plan、页表与 launch](coding/C04_decode.md) | 算出位置 10119 的地址、段号和工作区大小 |
-| [05 半 warp 特化](study/S05_d128.md) | [115、179、163 的交接](coding/C05_d128.md) | 分别画出搬运、点积、保管分数、写回的线程分配 |
+| [05 从半 warp 到单 warp MMA](study/S05_d128.md) | [115、179、163 的交接](coding/C05_d128.md) | 分别画出搬运、点积、保管分数、写回的线程分配 |
 | [06 E4M3 与 MMA](study/S06_fp8.md) | [从两个字节到 float4](coding/C06_fp8.md) | 解释 K/V 缩放点，给出两级合并的必要条件 |
 | [07 注意力前处理](study/S07_fusion.md) | [Q/Gate、旋转与 KV 写页](coding/C07_fusion.md) | 推导归一化、旋转和物理槽地址 |
 | [08 验证与计时](study/S08_bench.md) | [原始样本和 NCU](coding/C08_bench.md) | 指出能支持结论的数据及不能归因的差异 |
 
 ## 复测该看哪一行
 
-先看 [M1 统一构建基线](M1.md)，再对照 [E06 实卡报告](VALIDATION.md)。把 B=1 的 1K 和 32K 因果前反向放在一起，看融合的收益为何反转。再把解码主形状固定，分别观察换 KV 格式和只改 split 的差别。最后用 NCU 的发射次序检查自己的解释。
+| 想验证的判断 | 该对哪份数据 | 最常见的误读 |
+|---|---|---|
+| D64 短序列如何缩短尾波 | [M2](M2.md) 看版本消融，再查 [M4](M4.md) 的 4K 单头前反向 | 用前向的 56.896 μs 去比完整训练 |
+| 128K 解码怎样增加并行 | [M3](M3.md#解码全矩阵) 同时查 BF16、FP8 和 XQA，回到 [分段规划](../bench/m3/decode.py) | 把 1120 个已发射 CTA 当作同时驻留 |
+| 写页是否值得融合 | [M3](M3.md#前处理全矩阵) 固定 T、头数和缓存格式 | 只计外部实现的旋转，漏掉追加 KV |
+| 算子快多少能传到模型 | [M4](M4.md) 依次查十层和整模，同看首 ID 与全串 | 把 TP2 的 rank 0 本地分片视作双卡端到端结果 |
 
-- **当前训练核**按 [DSL 接口](BUILD.md) 使用。先看 [CuTe 分区](../src/flashattention/tiles.cuh)、[前向](../src/flashattention/forward.cu)、[反向](../src/flashattention/backward.cu)，再用 [接口测试](../tests/flash_api.py) 对照 DSL。[2026-12-27 三路计时](FLASH_RESULTS.md) 归属旧 C++ 源码。
-- **解码核**只改了注释。读 [早期 B=4 主形状复测](DECODE_FOCUS.md) 和 [历史矩阵](DECODE_RESULTS.md) 时，区分 B=1 的诊断与 B=4 的事件计时。数值验证使用对应缓存格式作为参考，尚未评估模型质量。
-- **练习**从 [CUDA 题单](../practice/README.md) 的 05、07、08 题入手。先写正确的标量版，再决定哪一步值得换线程分工。
+**练习路线**　先在 [CUDA 题单](../practice/README.md) 的 05、07、08 题写出标量版本，再把第 04 章的位置 10119 代入[布局实验](layout.html)第 06 节。固定逻辑页，切换三种调度。说清为何地址相同而段号变化，最后回到 [白板题](INTERVIEW.md) 解释一次退化。
+
+**读历史数据**　[早期训练消融](FLASH_RESULTS.md)、[解码主例](DECODE_FOCUS.md)、[历史矩阵](DECODE_RESULTS.md)、[E06](VALIDATION.md) 和 [M1](M1.md) 记录各自的源码与环境。旧计时里的 `cute_v2` 仍走 v0 核。今天用 [版本选择表](BUILD.md) 区分注册入口和基准里的切分参数。

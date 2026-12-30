@@ -1,12 +1,14 @@
 # Transformer Kernel
 
-从两种查询形状学习 CUDA 注意力核。先确定谁写输出，再推导数据布局、寄存器分工与跨块合并。**FlashAttention** 用 CuTe C++ 实现前向、分离反向和融合反向，公开接口与 DSL 对齐。**FlashDecoding** 从分页 GQA 出发，讲清历史切分、D128 单 warp 与多查询因果验证。**Qwen4 前处理** 用一个 warp 完成归一化、部分旋转和 KV 写页。三者在真实权重的十层子系统与 TP=2 的 35B 引擎中串联验证。
+用 CUDA C++ 与 CuTe 实现 FlashAttention、分页 GQA FlashDecoding 和 Qwen4 注意力前处理。沿一条输出行推导线程分工，算出必须交换的寄存器片段，最后用同输入基准与真实权重检查设计。实卡结果来自 RTX 5070 Ti（sm_120）。
 
-[从 E01 和六个小核开始](doc/NAIVE.md)　·　[顶层设计](doc/DESIGN.md)　·　[解码优化](doc/DECODE_OPT.md)　·　[寄存器交互实验](doc/layout.html)　·　[面试白板题](doc/INTERVIEW.md)
+| 从哪里开始 | 先做的事 | 如何检查 |
+|---|---|---|
+| [学习目录](doc/START.md) · [顶层设计](doc/DESIGN.md) | 手算分数片段如何成为 PV 的左操作数 | 下载仓库，在浏览器打开 [布局实验](doc/layout.html)，切到 lane 11 |
+| [原始版本](doc/NAIVE.md) · [解码优化](doc/DECODE_OPT.md) | 追踪位置 10119，分别推导 v0、v1、v2 的切分 | 在布局实验第 06 节核对段号，再读 [M3 强基线](doc/M3.md) |
+| [接口与构建](doc/BUILD.md) · [面试白板](doc/INTERVIEW.md) | 从单算子追到 Qwen4 十层和 TP=2 引擎 | 对照 [M4 实测](doc/M4.md) 与 [计时源码](doc/coding/C08_bench.md)，复算一次性能与误差 |
 
-[解码与前处理强基线实测](doc/M3.md)　·　[v0 → v2 设计推导](src/flashattention/EVOLUTION.md)　·　[三版训练与 GQA 实测](doc/M2.md)　·　[统一构建与 v0 结果](doc/M1.md)　·　[E06 历史实测](doc/VALIDATION.md)　·　[开始学习](doc/START.md)　·　[构建与运行](doc/BUILD.md)　·　[笔试工作区](practice/README.md)
-
-[M4 全部事件与生成对照](doc/M4.md) · [十层与整模复现](doc/BUILD.md#6-qwen4-复现) · [第八章计时走读](doc/coding/C08_bench.md)
+当前注册入口 `get_ops()` 选择 **FA v2、FD v2、前处理 v1**。按版本找 [训练与宽头](src/flashattention/EVOLUTION.md)、[解码](src/flashdecoding/EVOLUTION.md)、[写页](src/fused_ops/EVOLUTION.md)。早期测量保留作推演对照，见 [E06](doc/VALIDATION.md)、[M1](doc/M1.md) 和 [M2](doc/M2.md)。
 
 <!-- M4 tables -->
 ## 算子与 Qwen4 实测
@@ -42,6 +44,8 @@ RTX 5070 Ti。前两表取 CUDA 事件中位数，整模按流式到达时间计
 | 8192 | triton | 1100.09 | +45.68 | 7.706 | +0.958 | 1.124× |
 | 8192 | flashinfer | 1100.09 | +104.73 | 7.706 | -0.405 | 0.947× |
 <!-- M4 tables -->
+
+**怎样读上表**　FD 的 tc 为 FlashInfer Tensor Core 路径。M3 同图重复同一算子 32 次，按次折算。M4 的十层图包含投影、注意力和门控残差。整模还会执行其余层并跨卡通信。三个窗口不能按层数直接换算。复现条件见 [Qwen4 实验](doc/BUILD.md#6-qwen4-复现)。
 
 ## 先动手
 
