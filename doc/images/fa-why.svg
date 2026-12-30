@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 855" role="img"><title>FlashAttention  ·  先改块内流水，何时再拆一个行块？</title>
+<rect width="980" height="855" rx="16" fill="#f4f8fc"/>
+<g font-family="system-ui,sans-serif">
+<text x="28" y="43" text-anchor="start" font-weight="700" font-size="25" fill="#142f46">FlashAttention  ·  先改块内流水，何时再拆一个行块？</text>
+<text x="28" y="83" text-anchor="start" font-weight="600" font-size="19" fill="#466277">01   从 CuTe DSL 核对接口、布局和反向保存量，再比较 C++ 各版</text>
+<rect x="24" y="102" width="932" height="82" rx="9" fill="#e1edf7" stroke="none" stroke-width="2"/>
+<text x="490" y="135" text-anchor="middle" font-weight="700" font-size="21" fill="#205a90">v0  ·  D64 训练，一个 CTA 负责 64 行 Q，四个 warp 各算 16 行</text>
+<text x="490" y="164" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">前向先用 K 再用 V，却把两者编成同一个拷贝组。反向还要同时保留 P 和 dP。</text>
+<path d="M490 184V200M250 200H730" stroke="#627e94" fill="none" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M250 200V222l-6 -8m6 8l6 -8" stroke="#627e94" fill="none" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M730 200V222l-6 -8m6 8l6 -8" stroke="#627e94" fill="none" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="24" y="229" width="452" height="137" rx="9" fill="white" stroke="#205a90" stroke-width="2"/>
+<text x="250.0" y="260" text-anchor="middle" font-weight="700" font-size="19" fill="#205a90">v1  ·  E08  前向按消费顺序分组</text>
+<text x="250.0" y="290" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">Q 读入寄存器，原共享槽交给下一块 K</text>
+<text x="250.0" y="318" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">先等 K 就绪，算 QKᵀ 时 V 还可在途</text>
+<text x="250.0" y="346" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">共享内存从 41 KiB 降到 32 KiB</text>
+<rect x="504" y="229" width="452" height="137" rx="9" fill="white" stroke="#205a90" stroke-width="2"/>
+<text x="730.0" y="260" text-anchor="middle" font-weight="700" font-size="19" fill="#205a90">v1  ·  E09  反向缩短中间量寿命</text>
+<text x="730.0" y="290" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">P 压成 16 个 BF16 数对，先累加 dV</text>
+<text x="730.0" y="318" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">腾出 32 个 FP32 槽计算 dP</text>
+<text x="730.0" y="346" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">融合反向仍要用原子加汇总 dQ</text>
+<text x="28" y="409" text-anchor="start" font-weight="600" font-size="19" fill="#466277">02   块内算得更快，因果网格中最重的一块仍要扫描整段历史</text>
+<rect x="24" y="429" width="932" height="82" rx="9" fill="#e1edf7" stroke="none" stroke-width="2"/>
+<text x="490" y="462" text-anchor="middle" font-weight="700" font-size="21" fill="#205a90">v2  ·  先看输入布局，再决定是否值得付出归并成本</text>
+<text x="490" y="491" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">3D 的 D64 训练先检查因果形状与网格大小。4D 或 packed 前向按头宽安排寄存器。</text>
+<path d="M490 511V527M172 527H808" stroke="#627e94" fill="none" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M172 527V549l-6 -8m6 8l6 -8" stroke="#627e94" fill="none" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M490 527V549l-6 -8m6 8l6 -8" stroke="#627e94" fill="none" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M808 527V549l-6 -8m6 8l6 -8" stroke="#627e94" fill="none" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="24" y="556" width="296" height="165" rx="9" fill="white" stroke="#007065" stroke-width="2"/>
+<text x="172.0" y="587" text-anchor="middle" font-weight="700" font-size="19" fill="#007065">小因果网格  ·  E10 配对</text>
+<text x="172.0" y="617" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">4K 末块扫 64 步，首块扫 1 步</text>
+<text x="172.0" y="645" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">前向分给 5 + 1 个 CTA</text>
+<text x="172.0" y="673" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">重块最长一段只扫 13 步</text>
+<text x="172.0" y="701" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">多写局部结果，再归并</text>
+<rect x="342" y="556" width="296" height="165" rx="9" fill="white" stroke="#205a90" stroke-width="2"/>
+<text x="490.0" y="587" text-anchor="middle" font-weight="700" font-size="19" fill="#205a90">其余 D64 训练  ·  复用 v1</text>
+<text x="490.0" y="617" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">非因果各块等长</text>
+<text x="490.0" y="645" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">大网格已有多批任务</text>
+<text x="490.0" y="673" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">每块独立算完自己的行</text>
+<text x="490.0" y="701" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">省去分段写回和归并</text>
+<rect x="660" y="556" width="296" height="165" rx="9" fill="white" stroke="#66409a" stroke-width="2"/>
+<text x="808.0" y="587" text-anchor="middle" font-weight="700" font-size="19" fill="#66409a">GQA 前向  ·  E11–E14</text>
+<text x="808.0" y="617" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">D256 的 O 每人占 128 个字</text>
+<text x="808.0" y="645" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">Q 留在共享内存，分列读入</text>
+<text x="808.0" y="673" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">限制展开，避免寄存器溢出</text>
+<text x="808.0" y="701" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">整块共享开销为 96 KiB</text>
+<text x="490" y="759" text-anchor="middle" font-weight="600" font-size="19" fill="#466277">03   同一条配对规则，两种结果  ·  B1 因果 D64，融合前反向 v1 → v2</text>
+<text x="252" y="805" text-anchor="middle" font-weight="700" font-size="20" fill="#007065">4K   273.952 → 205.344 μs</text>
+<text x="729" y="805" text-anchor="middle" font-weight="700" font-size="20" fill="#66409a">1K   146.912 → 156.352 μs</text>
+<text x="490" y="836" text-anchor="middle" font-weight="400" font-size="16" fill="#466277">拆段缩短了最长扫描。序列变短，额外的工作区读写和归并依然存在。</text>
+</g></svg>

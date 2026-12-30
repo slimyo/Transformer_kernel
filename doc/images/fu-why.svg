@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 863" role="img"><title>Fused Ops  ·  一次发射以后，为什么还要换线程分工？</title>
+<rect width="980" height="863" rx="16" fill="#f4f8fc"/>
+<g font-family="system-ui,sans-serif">
+<text x="28" y="43" text-anchor="start" font-weight="700" font-size="25" fill="#142f46">Fused Ops  ·  一次发射以后，为什么还要换线程分工？</text>
+<text x="28" y="82" text-anchor="start" font-weight="600" font-size="19" fill="#466277">01   沿 Q / K 的数据流找交接点，先消除中间写回，再消除跨 warp 共享</text>
+<rect x="24" y="103" width="284" height="137" rx="9" fill="white" stroke="#205a90" stroke-width="2"/>
+<text x="166.0" y="134" text-anchor="middle" font-weight="700" font-size="19" fill="#205a90">教学拆分  ·  逐核发射</text>
+<text x="166.0" y="164" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">BF16 池 6 次，FP8 池 8 次</text>
+<text x="166.0" y="192" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">归一化结果写回再读</text>
+<text x="166.0" y="220" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">便于找出首次偏差</text>
+<path d="M314,171H341l-7,-6m7,6l-7,6" fill="none" stroke="#547387" stroke-width="2.3"/>
+<rect x="348" y="103" width="284" height="137" rx="9" fill="white" stroke="#205a90" stroke-width="2"/>
+<text x="490.0" y="134" text-anchor="middle" font-weight="700" font-size="19" fill="#205a90">v0  ·  一头一个 CTA</text>
+<text x="490.0" y="164" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">融合成一次，直接写页</text>
+<text x="490.0" y="192" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">D256 由 256 个线程分担</text>
+<text x="490.0" y="220" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">归约和旋转仍需块同步</text>
+<path d="M638,171H665l-7,-6m7,6l-7,6" fill="none" stroke="#547387" stroke-width="2.3"/>
+<rect x="672" y="103" width="284" height="137" rx="9" fill="white" stroke="#007065" stroke-width="2"/>
+<text x="814.0" y="134" text-anchor="middle" font-weight="700" font-size="19" fill="#007065">v1  ·  一头一个 warp</text>
+<text x="814.0" y="164" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">D256 每条 lane 拿 8 列</text>
+<text x="814.0" y="192" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">五轮 XOR 合并局部平方和</text>
+<text x="814.0" y="220" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">旋转伙伴也在同一 warp</text>
+<rect x="24" y="263" width="932" height="82" rx="9" fill="#e1edf7" stroke="none" stroke-width="2"/>
+<text x="490" y="296" text-anchor="middle" font-weight="700" font-size="21" fill="#205a90">D256  ·  用列号 19 和 51 检验分工（从 0 计数）</text>
+<text x="490" y="325" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">v0 的线程 19 和 51 跨 warp。v1 的 lane 2 和 6 都取槽 3，用 XOR 4 交换，lane 19 提供角度。</text>
+<text x="28" y="385" text-anchor="start" font-weight="600" font-size="19" fill="#466277">02   E33 通用核在小批量上的领先有限，E34 为对齐输入增加成对传输</text>
+<rect x="24" y="405" width="932" height="53" rx="9" fill="#e1edf7" stroke="none" stroke-width="2"/>
+<text x="490" y="438" text-anchor="middle" font-weight="700" font-size="19" fill="#205a90">v1 入口  ·  头数、数据类型、Gate、位置、舍入和地址对齐是否都满足特化条件？</text>
+<path d="M490 458V474M250 474H730" stroke="#627e94" fill="none" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M250 474V496l-6 -8m6 8l6 -8" stroke="#627e94" fill="none" stroke-width="2.2" stroke-linejoin="round"/>
+<path d="M730 474V496l-6 -8m6 8l6 -8" stroke="#627e94" fill="none" stroke-width="2.2" stroke-linejoin="round"/>
+<rect x="24" y="503" width="452" height="137" rx="9" fill="white" stroke="#007065" stroke-width="2"/>
+<text x="250.0" y="534" text-anchor="middle" font-weight="700" font-size="19" fill="#007065">满足  ·  Qwen4 特化</text>
+<text x="250.0" y="564" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">BF16 输入，D256，8/1 或 16/2 头</text>
+<text x="250.0" y="592" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">成对打包旋转值和角度表，减少交换次数</text>
+<text x="250.0" y="620" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">T ≤ 16 时每块 1 个 warp，否则 4 个</text>
+<rect x="504" y="503" width="452" height="137" rx="9" fill="white" stroke="#205a90" stroke-width="2"/>
+<text x="730.0" y="534" text-anchor="middle" font-weight="700" font-size="19" fill="#205a90">其余合法输入  ·  通用核</text>
+<text x="730.0" y="564" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">D128 或 D256，按实际行跨度取数</text>
+<text x="730.0" y="592" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">旋转伙伴分别用 XOR 8 或 XOR 4</text>
+<text x="730.0" y="620" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">T ≤ 4 时每块 1 个 warp，否则 4 个</text>
+<text x="28" y="682" text-anchor="start" font-weight="600" font-size="19" fill="#466277">03   特化核还有间接读取等待。把 K 提前，整次调用会更快吗？</text>
+<rect x="24" y="703" width="440" height="76" rx="9" fill="white" stroke="#66409a" stroke-width="2"/>
+<text x="244.0" y="732" text-anchor="middle" font-weight="700" font-size="18" fill="#66409a">E49  ·  提前读位置和槽位</text>
+<text x="244.0" y="760" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">BF16 寄存器 32 → 35，两种池回放都变慢</text>
+<path d="M470,741H508l-7,-6m7,6l-7,6" fill="none" stroke="#547387" stroke-width="2.3"/>
+<rect x="516" y="703" width="440" height="76" rx="9" fill="white" stroke="#007065" stroke-width="2"/>
+<text x="736.0" y="732" text-anchor="middle" font-weight="700" font-size="18" fill="#007065">E52  ·  恢复 E34 的任务顺序</text>
+<text x="736.0" y="760" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">保留两条输入分支，发布版本仍为 v1</text>
+<text x="490" y="818" text-anchor="middle" font-weight="400" font-size="17" fill="#466277">两条路径都支持 BF16 输入写 BF16 或 FP8 池。只切换页池类型，不会切换通用核和特化核。</text>
+</g></svg>

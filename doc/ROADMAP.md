@@ -2,11 +2,41 @@
 
 [入口](START.md) · [方法](DESIGN.md) · [精读目录](coding/README.md) · [证据](EVIDENCE.md)
 
+**直接看迭代图**　[FlashAttention](#flashattention--d64-因果训练与宽头分支) · [FlashDecoding](#先看迭代关系--flashdecoding-为什么这样改) · [Fused Ops](#fused-ops--先删中间写回再删跨-warp-共享)
+
+## FlashAttention · D64 因果训练与宽头分支
+
+![FlashAttention 从 v0 到 v1 分开安排前反向，在 v2 按输入选择配对、复用 v1 或 GQA 前向](images/fa-why.svg)
+
+**先问一行输出归谁，再问最慢的块要扫多久。** 上半图的两列是同一版的前向和反向。下半图的三列是 v2 可以选择的不同实现。读 [DSL](coding/flashattention/FA01.md) 时只需对齐输入布局、输出和反向保存量，接着从 [C++ v0](coding/flashattention/FA02.md) 开始跟踪一行。
+
+| 什么时候要换思路 | 为什么原来的做法不够 | 因此改变什么 |
+|---|---|---|
+| [v0 → v1 前向 E08](coding/flashattention/FA05.md) | Q 已经进了寄存器，原共享槽仍被占用。算 QKᵀ 只需要 K，成组等待却连 V 也一起等 | 把 Q 的旧槽交给 K，将 K、V 分组提交。四槽各占 `64×64×2 B`，合计 32 KiB。读完旧槽的线程必须先汇合，才允许覆盖 |
+| [v0 反向](coding/flashattention/FA04.md) → [v1 E09](coding/flashattention/FA06.md) | 算 dV 用完 P，后面算 `dS=P⊙(dP−δ)` 还需要 P。直接保留两份 FP32 片段会挤占寄存器 | 每个线程把 32 个 P 打包成 16 个 BF16 数对，空出的 FP32 片段改算 dP。融合反向省去重复扫描，代价是多个块向同一 dQ 做原子加 |
+| [v1 → v2 配对 E10](coding/flashattention/FA07.md) | 因果方阵首行块只扫 1 块 K，末行块要扫全部。即使先发重块，一个 CTA 仍独自承担最长扫描 | 把工作量互补的两块配成一对，前向分 6 个 CTA，反向分 4 个。前向用各段分母的占比加权合并 O，反向用全局统计量，分段梯度直接求和 |
+| [v2 增加宽头前向 E11–E14](coding/flashattention/FA08.md) | D256 时仅 O 就有 `64×256/128=128` 个 FP32 值要由每个线程长期持有。沿用 D64 的 Q 常驻方案还要多占 64 个寄存器 | Q 留在共享内存，K/V 各用两个槽。限制外层展开，sm_120 每次取 64 列。sm_80/89 收窄到 32 列，只有[编译证据](../src/flashattention/EVOLUTION.md#d256-编译反例) |
+
+**换一个 N，v2 还走同一条路吗？** 先看[入口](../src/flashattention/version_ops.cpp#L49-L62)，再看 [paired](../src/flashattention/versions/v2_causal_sched_gqa_d256/schedule.cuh#L36-L39)。在三维 BF16 D64 训练入口，只有因果方阵、N 能被 64 整除、`n=N/64≥6` 且 `B×n≤2×SM 数` 才启用配对。B 已合并批与头。以下固定 B1、70 个 SM，比较 [M2 的融合前反向](M2.md#d64-前反向)。
+
+| 输入 | 代入条件后执行什么 | v1 → v2，μs |
+|---|---|---:|
+| 1K 因果 | 16 个行块，命中配对。短扫描省下的时间未抵消额外开销 | 146.912 → 156.352 |
+| 4K 因果 | 64 个行块。最重一对前向分成 `(12+13+13+13+13) + 1` 步，32 对共发 192 个 CTA | 273.952 → 205.344 |
+| 4K 非因果 | 64 个行块等长，沿用 v1 | 280.384 → 280.336 |
+| 32K 因果 | 512 个行块超过 140，沿用 v1 | 5795.696 → 5799.008 |
+
+![M2 · 4K 因果 D64 融合前反向，μs](images/fatrain.svg)
+
+**如何检查解释是否成立？** [4K 分离路线的 NCU](M2.md#4k-ncu-与编译记录) 显示前向主核从 64 变为 192 个 CTA，活跃 warp 比例从 8.32% 到 17.58%，另有 1024 个 CTA 合并 O。要判断拆段是否值得，仍要看包含归并的完整时间。
+
+另一个反例来自 [dQ 等待实验](../src/flashattention/EVOLUTION.md#dq-等待实验)。E18 复测到 E19，v1 改由单线程轮询 TMA 相位后，long scoreboard 从 4.97% 降至 1.70%，屏障等待却从 2.18% 升至 7.15%。这次 profiler 中 dQ 从 105.440 增至 108.544 μs。只追一项等待比例，会漏掉其他 warp 在哪里等。回到 [FA00](coding/flashattention/FA00.md) 沿调用方读代码。
+
 ## 先看迭代关系 · FlashDecoding 为什么这样改
 
 ![从 E01 组内重复读取，到 E05 按输入分叉，再到 v0、v1、v2 的分段与取页权衡](images/fd-why.svg)
 
-**横向读改版，纵向读分工。** 上排的 P 是历史 B1、D256、32K 试验，下排的 H 是现代 B4、D128、128K 试验。中间三条线表示 v0 同时保留的能力。开发顺序是 E04 → E05a → E05b1 → E05b，运行时一次调用只按输入选其中一条主核。
+**横向读改版，纵向读分工。** 上排的 P 是历史 B1、D256、32K 试验，下排的 H 是现代 B4、D128、128K 试验。中间三条线表示 v0 同时保留的能力。开发顺序是 E04 → E05a → E05b1 → E05b，运行时一次调用只按输入选其中一条主核。可从 [FD00](coding/flashdecoding/FD00.md) 开始逐版走读。
 
 | 什么时候要换思路 | 为什么原来的做法不够 | 因此改变什么 |
 |---|---|---|
@@ -21,20 +51,6 @@
 | [v1 → v2](coding/flashdecoding/FD14.md) | 单 warp 减少了协作，段内仍重复判页，段长也影响尾波与合并成本 | 固定 S 验证整块寻址，再固定实现扫描 S。两次对照见[现代版本](#三现代版本的同输入对照) |
 
 **如果只改输入**　D128 BF16 继续走 v0 的 E05a 分支。把同一形状的页池换成 FP8，才走 E05b 的分支。缩短历史时，转换和归并的固定成本会更突出。[历史短例](DECODE_RESULTS.md#单算子)中 D256、2048 的同型与 FP8 分别为 18.432 和 24.576 μs。v0 按调用者提供的类型分派，并不会在短序列时自动改变页池精度。
-
-继续看 [FlashAttention](coding/flashattention/FA00.md) · [FlashDecoding](coding/flashdecoding/FD00.md) · [Fused Ops](coding/fused_ops/FU00.md)。
-
-## FlashAttention · D64 因果训练与宽头分支
-
-![M2 · 4K 因果 D64 融合前反向，μs](images/fatrain.svg)
-
-| 实现 | 当下的难题 | 决策和留下的成本 |
-|---|---|---|
-| [DSL](coding/flashattention/FA01.md) | 表达分块和自动求导 | 固定接口，核对反向实现 |
-| [v0](coding/flashattention/FA02.md) | 分数矩阵太大 | 输出行常驻，分离版多一次扫描，融合版 dQ 有冲突 |
-| [v1](coding/flashattention/FA05.md) | Q 占槽、P 与 dP 重叠 | 共享槽复用、K/V 分开、压窄 P，因果仍有长尾 |
-| [v2 配对](coding/flashattention/FA07.md) | 少量重块拖尾 | 首尾配对，多一次归并。大网格不必强行拆 |
-| [v2 宽头](coding/flashattention/FA08.md) | GQA、变长、D256 | 直接按 stride 取头，96 KiB 共享限制并发 |
 
 ## FlashDecoding · 同一段历史由谁读
 
@@ -99,12 +115,25 @@
 
 ## Fused Ops · 先删中间写回，再删跨 warp 共享
 
+![融合算子从教学拆分到 v0 块内融合与 v1 单 warp 分工，通用与特化并存，E49 提前读 K 的实验在 E52 撤回](images/fu-why.svg)
+
+**先追一对旋转列，再看整个头。** 图首的[教学拆分](coding/fused_ops/FU02.md)是后来补写的对拍实现。正式版本从 v0 开始，演进到 v1。图中 E33、E34、E49、E52 是实验编号。一次调用在 v1 的两条路径中选一条。
+
+| 什么时候要换思路 | 为什么原来的做法不够 | 因此改变什么 |
+|---|---|---|
+| [独立步骤](coding/fused_ops/FU02.md) → [v0 块内融合](coding/fused_ops/FU06.md) | 拆头、Q/K 各做一次归一化和旋转、最后写页，共 6 次发射。FP8 还要分别量化 K、V。仅一行 D256 的 FP32 归一化 K 就要写出 1 KiB，再读回 1 KiB | 一个 CTA 接管一个 token 的一个头，归约树和旋转输入先后使用同一块共享内存。只交付 Q、Gate 和落在物理槽的 K/V |
+| [v0 → v1 通用核](coding/fused_ops/FU07.md) | 256 个线程按列分工，平方和要跨 8 个 warp 归约。NeoX 的一对列相隔 32，恰好也跨 warp | 每个 lane 连拿 8 列，先在寄存器中累加，再做五轮 XOR 归约。前 64 列的旋转伙伴用一次 XOR 4 找到，不再经过共享数组 |
+| [E33 → E34 增加特化](../src/fused_ops/versions/v1_warp_reg_zero_smem_paged_fp8/append.cu#L198-L212) | 小批量下通用路径仍逐个交换 FP32 标量。如果归一化已经要求舍入到 BF16，就可以把两个值放在同一次 shuffle 中传递 | 把两个相邻的 BF16 旋转输入装入一个 32 位字，cos、sin 也合装成一个字。保留通用核，覆盖其他合法布局和精度 |
+| [E34 → E49 → E52](../src/fused_ops/EVOLUTION.md#m3--同输入复测) | 特化核采样中 long scoreboard 超过 80%，尝试让 K 任务排在前面，提前取得位置和槽位。BF16 每线程寄存器从 32 增至 35 | 两种池的 Graph 中位数都回退，E52 恢复 E34 的任务顺序。E50 修复的是外部 native 基线的图捕获，保留该修复 |
+
+**用列号手算一次。** 从 0 编号，D256 的列 19 和 51 分别是 `19=2×8+3` 和 `51=6×8+3`。两边各取本地槽 3，`2 XOR 4=6`。角度由频率 `19 & 31=19` 对应的 lane 19 提供。它本身持有列 152–159，不参加旋转运算，却必须参加广播。改为 D128 后每人 4 列，伙伴掩码变为 `32/4=8`。对照[通用旋转](../src/fused_ops/versions/v1_warp_reg_zero_smem_paged_fp8/append.cu#L50-L68)和[特化交换](../src/fused_ops/versions/v1_warp_reg_zero_smem_paged_fp8/append.cu#L164-L181)。
+
+**只换页池，会换掉特化核吗？** [分派条件](coding/fused_ops/FU07.md)检查 BF16 输入、权重与角度表，D256、8/1 或 16/2 头，带 Gate、三轴位置且启用归一化舍入。投影和权重起址还要满足 16 B 对齐，Q/K/V 行跨度都要是 8 个元素的倍数。满足这些条件后才按池类型选择写法。若只把 BF16 角度表换成 FP32 表，输入仍合法，但会走通用核。
+
 ![T1 · 8/1 D256 BF16，Graph 每次 μs](images/FU08.svg)
 
-| 实现 | 写者与交接 | 验收问题 |
-|---|---|---|
-| [独立步骤](coding/fused_ops/FU02.md) | 6 或 8 次发射 | 首次偏差在哪个张量 |
-| [v0](coding/fused_ops/FU06.md) | 整块共享归约和旋转输入 | 所有读者是否已离开旧槽 |
-| [v1](coding/fused_ops/FU07.md) | 一头一 warp，寄存器配对 | 是否走特化、是否保留舍入与写页 |
+**换一个对照，结论会变吗？** 在 [M3 前处理全矩阵](M3.md#前处理全矩阵)中取 T1、8/1、D256 的 Graph 时间。v1 使用预分配输出，strong 包含 SGLang 融合与独立写页。BF16 池从 v0 的 1.664 降到 v1 的 1.536 μs，FP8 池却从 1.664 增至 1.856 μs。与 strong 的 2.496 和 2.624 μs 相比，两种池的 v1 都更快。
 
-默认组合是 FA v2、FD v2、前处理 v1。最后读[联测](INTEGRATION.md)，确认独立调用的优势能否跨过上下游边界。
+再看 [E49 的任务顺序实验](../src/fused_ops/EVOLUTION.md#m3--同输入复测)。按每种池 12 个小批量形状取 Graph 中位数，复测 → 提前 K → 恢复顺序，BF16 为 1.580 → 1.675 → 1.559 μs，FP8 为 1.856 → 1.920 → 1.856 μs。这组数字回答为什么撤回改动，不能拿来代替上面的 T1 单点。进入 [FU00](coding/fused_ops/FU00.md) 从输出张量开始走读。
+
+[默认组合](../transformer_kernel/__init__.py#L55-L68)是 FA v2、FD v2、前处理 v1。最后读[联测](INTEGRATION.md)，确认独立调用的优势能否跨过上下游边界。
