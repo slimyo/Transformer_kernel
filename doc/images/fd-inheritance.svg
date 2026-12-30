@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 486" role="img"><title>FlashDecoding v0  ·  三条 Stage 1 路径共用一个 Stage 2</title>
+<rect width="980" height="486" rx="16" fill="#f4f8fc"/>
+<g font-family="system-ui,sans-serif">
+<text x="28" y="43" text-anchor="start" font-weight="700" font-size="25" fill="#142f46">FlashDecoding v0  ·  三条 Stage 1 路径共用一个 Stage 2</text>
+<text x="118" y="88" text-anchor="middle" font-weight="400" font-size="17" fill="#466277">输入条件</text>
+<text x="455" y="88" text-anchor="middle" font-weight="400" font-size="17" fill="#466277">按页池和头宽选择一个主核</text>
+<text x="843" y="88" text-anchor="middle" font-weight="400" font-size="17" fill="#466277">S &gt; 1 时合并</text>
+<rect x="25" y="105" width="186" height="86" rx="9" fill="#205a90" stroke="none" stroke-width="2"/>
+<text x="118" y="139" text-anchor="middle" font-weight="600" font-size="19" fill="white">同型 D256</text>
+<text x="118" y="167" text-anchor="middle" font-weight="400" font-size="16" fill="white">16 行 / 轮</text>
+<path d="M217,148H248l-7,-6m7,6l-7,6" fill="none" stroke="#547387" stroke-width="2.3"/>
+<rect x="256" y="105" width="398" height="86" rx="9" fill="white" stroke="#205a90" stroke-width="2"/>
+<text x="455" y="139" text-anchor="middle" font-weight="600" font-size="20" fill="#205a90">E04  ·  整 warp 点积</text>
+<text x="455" y="168" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">32 lane × 8 列，分数暂存共享内存</text>
+<path d="M662,148H717l-7,-6m7,6l-7,6" fill="none" stroke="#547387" stroke-width="2.3"/>
+<rect x="25" y="208" width="186" height="86" rx="9" fill="#007065" stroke="none" stroke-width="2"/>
+<text x="118" y="242" text-anchor="middle" font-weight="600" font-size="19" fill="white">同型 D128</text>
+<text x="118" y="270" text-anchor="middle" font-weight="400" font-size="16" fill="white">32 行 / 轮</text>
+<path d="M217,251H248l-7,-6m7,6l-7,6" fill="none" stroke="#547387" stroke-width="2.3"/>
+<rect x="256" y="208" width="398" height="86" rx="9" fill="white" stroke="#007065" stroke-width="2"/>
+<text x="455" y="242" text-anchor="middle" font-weight="600" font-size="20" fill="#007065">E05a  ·  半 warp 点积</text>
+<text x="455" y="271" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">16 lane × 8 列，偶奇两半共用分母</text>
+<path d="M662,251H717l-7,-6m7,6l-7,6" fill="none" stroke="#547387" stroke-width="2.3"/>
+<rect x="25" y="311" width="186" height="86" rx="9" fill="#66409a" stroke="none" stroke-width="2"/>
+<text x="118" y="345" text-anchor="middle" font-weight="600" font-size="19" fill="white">FP8 页池</text>
+<text x="118" y="373" text-anchor="middle" font-weight="400" font-size="16" fill="white">D128 / D256</text>
+<path d="M217,354H248l-7,-6m7,6l-7,6" fill="none" stroke="#547387" stroke-width="2.3"/>
+<rect x="256" y="311" width="398" height="86" rx="9" fill="white" stroke="#66409a" stroke-width="2"/>
+<text x="455" y="345" text-anchor="middle" font-weight="600" font-size="20" fill="#66409a">E05b1 → E05b  ·  FP16 MMA</text>
+<text x="455" y="374" text-anchor="middle" font-weight="400" font-size="17" fill="#142f46">跨 warp 加权，Q 从常驻改为按需读取</text>
+<path d="M662,354H717l-7,-6m7,6l-7,6" fill="none" stroke="#547387" stroke-width="2.3"/>
+<rect x="725" y="105" width="230" height="292" rx="9" fill="white" stroke="#142f46" stroke-width="2"/>
+<text x="840" y="145" text-anchor="middle" font-weight="400" font-size="20" fill="#142f46">跨段归并</text>
+<text x="840" y="197" text-anchor="middle" font-weight="400" font-size="20" fill="#66409a">E05b1 加输出比例</text>
+<text x="840" y="227" text-anchor="middle" font-weight="400" font-size="17" fill="#466277">同型取 1</text>
+<text x="840" y="254" text-anchor="middle" font-weight="400" font-size="17" fill="#466277">FP8 取 V 比例</text>
+<text x="840" y="316" text-anchor="middle" font-weight="400" font-size="20" fill="#66409a">E05b 四段交错读</text>
+<text x="840" y="346" text-anchor="middle" font-weight="400" font-size="17" fill="#466277">剩余段逐段处理</text>
+<text x="490" y="448" text-anchor="middle" font-weight="400" font-size="18" fill="#142f46">S = 1 时主核直接输出。E05c 接入后端，E06 / v0 保留 E05b 的 CUDA 运算。</text>
+</g></svg>

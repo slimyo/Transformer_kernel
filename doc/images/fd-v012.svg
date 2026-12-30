@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 456" role="img"><title>M3 主例 H  ·  完整 Graph 单次耗时（μs），越短越好</title>
+<rect width="980" height="456" rx="16" fill="#f4f8fc"/>
+<g font-family="system-ui,sans-serif">
+<text x="28" y="43" text-anchor="start" font-weight="700" font-size="25" fill="#142f46">M3 主例 H  ·  完整 Graph 单次耗时（μs），越短越好</text>
+<text x="73" y="148" text-anchor="middle" font-weight="600" font-size="20" fill="#142f46">BF16</text>
+<text x="155" y="105" text-anchor="middle" font-weight="600" font-size="18" fill="#205a90">v0</text>
+<rect x="190" y="82" width="620" height="32" rx="9" fill="#e1ebf3" stroke="none" stroke-width="2"/>
+<rect x="190" y="82" width="558.496" height="32" rx="9" fill="#205a90" stroke="none" stroke-width="2"/>
+<text x="836" y="106" text-anchor="start" font-weight="600" font-size="19" fill="#205a90">1351.200</text>
+<text x="155" y="148" text-anchor="middle" font-weight="600" font-size="18" fill="#66409a">v1</text>
+<rect x="190" y="125" width="620" height="32" rx="9" fill="#e1ebf3" stroke="none" stroke-width="2"/>
+<rect x="190" y="125" width="583.4481066666667" height="32" rx="9" fill="#66409a" stroke="none" stroke-width="2"/>
+<text x="836" y="149" text-anchor="start" font-weight="600" font-size="19" fill="#66409a">1411.568</text>
+<text x="155" y="191" text-anchor="middle" font-weight="600" font-size="18" fill="#007065">v2</text>
+<rect x="190" y="168" width="620" height="32" rx="9" fill="#e1ebf3" stroke="none" stroke-width="2"/>
+<rect x="190" y="168" width="535.2699733333334" height="32" rx="9" fill="#007065" stroke="none" stroke-width="2"/>
+<text x="836" y="192" text-anchor="start" font-weight="600" font-size="19" fill="#007065">1295.008</text>
+<text x="73" y="316" text-anchor="middle" font-weight="600" font-size="20" fill="#142f46">FP8</text>
+<text x="155" y="273" text-anchor="middle" font-weight="600" font-size="18" fill="#205a90">v0</text>
+<rect x="190" y="250" width="620" height="32" rx="9" fill="#e1ebf3" stroke="none" stroke-width="2"/>
+<rect x="190" y="250" width="273.36172" height="32" rx="9" fill="#205a90" stroke="none" stroke-width="2"/>
+<text x="836" y="274" text-anchor="start" font-weight="600" font-size="19" fill="#205a90">661.359</text>
+<text x="155" y="316" text-anchor="middle" font-weight="600" font-size="18" fill="#66409a">v1</text>
+<rect x="190" y="293" width="620" height="32" rx="9" fill="#e1ebf3" stroke="none" stroke-width="2"/>
+<rect x="190" y="293" width="274.32106666666664" height="32" rx="9" fill="#66409a" stroke="none" stroke-width="2"/>
+<text x="836" y="317" text-anchor="start" font-weight="600" font-size="19" fill="#66409a">663.680</text>
+<text x="155" y="359" text-anchor="middle" font-weight="600" font-size="18" fill="#007065">v2</text>
+<rect x="190" y="336" width="620" height="32" rx="9" fill="#e1ebf3" stroke="none" stroke-width="2"/>
+<rect x="190" y="336" width="270.52501333333333" height="32" rx="9" fill="#007065" stroke="none" stroke-width="2"/>
+<text x="836" y="360" text-anchor="start" font-weight="600" font-size="19" fill="#007065">654.496</text>
+<text x="190.0" y="403" text-anchor="middle" font-weight="400" font-size="16" fill="#466277">0</text>
+<text x="396.66666666666663" y="403" text-anchor="middle" font-weight="400" font-size="16" fill="#466277">500</text>
+<text x="603.3333333333333" y="403" text-anchor="middle" font-weight="400" font-size="16" fill="#466277">1000</text>
+<text x="810.0" y="403" text-anchor="middle" font-weight="400" font-size="16" fill="#466277">1500</text>
+<text x="490" y="437" text-anchor="middle" font-weight="400" font-size="16" fill="#466277">B4 · 32/4 头 · D128 · 128K · P16 · 单步解码。两组共用从零开始的横轴。</text>
+</g></svg>
