@@ -7,6 +7,7 @@
 | 工作 | 环境 | 命令 |
 |---|---|---|
 | 核对现有结果与文档 | Python 3.10+ 标准库、Bash | `bash scripts/offline.sh` |
+| 独立复核 [FlashDecoding 历史源码](../src/flashdecoding/versions/history/README.md) | 标准库可核对归档，实卡另需 sm_120 | `python3 -B scripts/fd_history.py verify`，再依次执行 `build e01` 和 `check e01` |
 | 练习 CUDA 手写核 | C++17、NVCC，CMake 3.22+ 可选 | `bash practice/run.sh 00` |
 | 编译、对拍全部主算子 | 下述实卡环境 | `bash scripts/check_gpu.sh all` |
 | 统一构建三个算子 | C++20、CMake 3.22+、PyTorch、NVCC、CuTe 头 | `bash scripts/build.sh` |

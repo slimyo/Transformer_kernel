@@ -5,7 +5,8 @@
 | 从哪里开始 | 先做的事 | 如何检查 |
 |---|---|---|
 | [学习目录](doc/START.md) · [顶层设计](doc/DESIGN.md) | 手算分数片段如何成为 PV 的左操作数 | 下载仓库，在浏览器打开 [布局实验](doc/layout.html)，切到 lane 11 |
-| [原始版本](doc/NAIVE.md) · [解码优化](doc/DECODE_OPT.md) | 追踪位置 10119，分别推导 v0、v1、v2 的切分 | 在布局实验第 06 节核对段号，再读 [M3 强基线](doc/M3.md) |
+| [解码原版 E01 → E06](src/flashdecoding/versions/history/README.md) | 对照七份 CuTe C++ 源码，区分两阶段算法与双槽流水 | `python3 -B scripts/fd_history.py plan` 复算各代段数 |
+| [教学小核](doc/NAIVE.md) · [解码优化](doc/DECODE_OPT.md) | 追踪位置 10119，分别推导 v0、v1、v2 的切分 | 在布局实验第 06 节核对段号，再读 [M3 强基线](doc/M3.md) |
 | [接口与构建](doc/BUILD.md) · [面试白板](doc/INTERVIEW.md) | 从单算子追到 Qwen4 十层和 TP=2 引擎 | 对照 [M4 实测](doc/M4.md) 与 [计时源码](doc/coding/C08_bench.md)，复算一次性能与误差 |
 
 当前注册入口 `get_ops()` 选择 **FA v2、FD v2、前处理 v1**。按版本找 [训练与宽头](src/flashattention/EVOLUTION.md)、[解码](src/flashdecoding/EVOLUTION.md)、[写页](src/fused_ops/EVOLUTION.md)。早期测量保留作推演对照，见 [E06](doc/VALIDATION.md)、[M1](doc/M1.md) 和 [M2](doc/M2.md)。

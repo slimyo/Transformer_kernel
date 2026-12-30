@@ -87,9 +87,11 @@ D128 的 BF16 路径每次处理 32 个位置，共 4096 个 tile。这里 tile 
 
 ### 先找重复工作，再选 CTA
 
+在 [原版 E01](../../src/flashdecoding/versions/history/e01.cu) 上手算两段 LSE，再对照 [E03](../../src/flashdecoding/versions/history/e03.cu) 的换底和单段直写。两种 LSE 张量形状相同，数值约定不同。跨版本对拍时先比较归并后的 O。
+
 E01 给每个 (请求, Q 头, 段) 一个 CTA。组内八个头会重复查相同的页表，重复搬同一段 K、V。即使缓存吸收了部分 DRAM 请求，指令和地址计算仍然存在。四个 warp 算完分数，只剩一个线程顺序求最大值、指数和。先用这条路线核对分段数学，再考虑提速。
 
-v0 E06 把 CTA 归属改成 (请求, KV 头, 段)。每页数据在组内复用，但每个 KV 头的并行任务减少到原来的八分之一。v1 把 Q 移到序言，按 MMA 的 M 轴放多个头，D128 可交给一个 warp，D256 保留多 warp 配合。Stage 1 写出每段的 O 和 z，Stage 2 用四个 warp 分摊段号。额外写入量按 B×M×Hq×S×(D+1)×4 字节预估，读取还要考虑 LSE 是否重复。
+[E02](../../src/flashdecoding/versions/history/e02.cu) 已经把 CTA 归属改成 (请求, KV 头, 段)，v0 E06 沿用了这一划分。每页数据在组内复用，但每个 KV 头的并行任务减少到原来的八分之一。v1 把 Q 移到序言，按 MMA 的 M 轴放多个头，D128 可交给一个 warp，D256 保留多 warp 配合。Stage 1 写出每段的 O 和 z，Stage 2 用四个 warp 分摊段号。额外写入量按 B×M×Hq×S×(D+1)×4 字节预估，读取还要考虑 LSE 是否重复。
 
 ### v2 如何让长请求拿到更多段
 

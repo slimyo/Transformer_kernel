@@ -1,10 +1,16 @@
 # FlashDecoding 演进
 
+## 原版 E01 到 E06 · 从一头一块到整组共读
+
+[完整源码与实验课](versions/history/README.md)　·　[原版 E01](versions/history/e01.cu)　·　[双缓冲 E02](versions/history/e02.cu)　·　[四路点积 E03](versions/history/e03.cu)　·　[分数暂存 E04](versions/history/e04.cu)　·　[半 warp E05a](versions/history/e05a.cu)　·　[首次 FP8 E05b1](versions/history/e05b1.cu)　·　[E05b 原件](../../tests/fixtures/20261227/src/flashdecoding/flash_decoding_cute.cu)
+
+E01 已有两个核，分别计算局部注意力和跨段归并。E02 才加入两个共享内存槽，并让一组查询头共读 KV。E03 把 LSE 从自然对数改为 log₂，单段直接写 O。之后优化分成同型 D256、同型 D128 和 FP8 三条路径，最终汇入下面的 v0。旧提交一律独立构建，避免与统一库重复注册。
+
 ## v0_e06_paged_baseline · M1 封存
 
 [源码](versions/v0_e06_paged_baseline/) · [事件](../../records/flashdecoding/v0_e06_paged_baseline/bench.json) · [NCU](../../records/flashdecoding/v0_e06_paged_baseline/ncu.csv) · [ptxas](../../records/flashdecoding/v0_e06_paged_baseline/ptxas.log) · [同型矩阵](../../records/flashdecoding/v0_e06_paged_baseline/bf16_fp16_full.json) · [FP8 矩阵](../../records/flashdecoding/v0_e06_paged_baseline/fp8_full.json)
 
-**起点与代价**　E06 的 CTA 持有一组共享 KV 的头及一段历史。同型 D128 用半 warp 点积，FP8 在循环中读取 Q、把缓存解成 FP16，使用 m16n8k16，每个 warp 持有部分历史，需在 sWarpO 合并。主核和分段策略未优化。运行时 `CuteBackend("v2")` 仍表示 E06 的分段规则。
+**起点与代价**　E06 的 CTA 持有一组共享 KV 的头及一段历史。同型 D128 用半 warp 点积，FP8 在循环中读取 Q、把缓存解成 FP16，使用 m16n8k16，每个 warp 持有部分历史，需在 sWarpO 合并。M1 对这套历史主核和分段策略原样封存。运行时 `CuteBackend("v2")` 仍表示 E06 的分段规则。
 
 **瓶颈与边界**　同型 Stage 1 对共享内存的读冲突和 FP8 Stage 1 的写冲突都有实测记录。计数属于整条发射，不能凭总数把冲突逐一归给某条 SASS 指令。静态共享见下表，动态共享为 0，spill 为读 / 写字节，local 为扇区。主形状 B=4、32/4、D128、L=131072、页长 16、13 段。FP8 逻辑字节减半，核映射也改变，不能只归因于格式。[历史短序列反例](../../doc/DECODE_OPT.md) 仍保留。
 
@@ -26,7 +32,7 @@
 
 ## v1_conflict_free_bf16_tc · 从归约方向选择所有权
 
-先读[原始 E01](../../doc/NAIVE.md)，再把 Hq 拆成 (Hkv,group)。以 B4、32/4、D128、L131072、P16 为例，每个查询头单独扫描会对同一 KV 段发出八份请求。一个任务固定 KV 头和段号，warp 读一份历史，同时推进组内八条查询。不同段的 O 写到工作区，最终输出仍只有一个写者。这个分工决定了三种布局。
+先读 [E01 原件](versions/history/e01.cu) 或[教学重实现](../../doc/NAIVE.md)，再把 Hq 拆成 (Hkv,group)。以 B4、32/4、D128、L131072、P16 为例，每个查询头单独扫描会对同一 KV 段发出八份请求。一个任务固定 KV 头和段号，warp 读一份历史，同时推进组内八条查询。不同段的 O 写到工作区，最终输出仍只有一个写者。这个分工决定了三种布局。
 
 1. **全局到共享。** [Tile](versions/v1_conflict_free_bf16_tc/tiles.cuh) 的地址单位是元素。同型每组 8 个，FP8 每组 16 个，都是 16 B。保持向量内低位，行低三位与列向量号异或。cp.async 与 ldmatrix 使用同一物理布局。K、V 两槽交替等待读写，先等当前 K，再发下一份 K，当前 V 就绪后再发下一份 V。跨 lane 读取前的 warp 屏障负责发布，重用前的屏障保护最后一个读者。
 2. **共享到寄存器。** 对 m16n8k16，令 lane=4g+t。A 两个行组分别为 g、g+8，t 决定 K 轴上的两对值。QK 的 C 输出列为 2t、2t+1，第二个 n8 再加 8。同组四条 lane 交换的是行最大值与分母。在线更新时分子乘旧峰值的修正系数，分母的横向和延迟到段尾。两个 n8 的打分在寄存器里成为 PV 的 A，不物化完整注意力矩阵。

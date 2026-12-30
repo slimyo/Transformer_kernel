@@ -52,6 +52,33 @@ def check_lab():
     assert lab.trace()['token']==10119
     print('PASS  evidence rows, counterexamples, 16 dense vs paged vector cases')
 
+def check_fd_history():
+    from scripts.fd_history import SOURCES, plan, tile, verify
+    verify()
+    # 固定历史驱动的三个示例，防止误把 v0 的策略套到 E01 或 E03。
+    assert [plan(v,1,2,256,32768) for v in SOURCES] == [64,64,105,70,70,70,70,70]
+    assert [plan(v,4,4,128,131072) for v in SOURCES] == [64,64,18,8,13,13,13,13]
+    assert plan("e03",1,2,256,32769)==140
+    assert plan("e03",1,70,256,32769)==1
+    assert plan("e04",1,2,256,2048)==35
+    assert plan("e05a",4,4,128,16383)==8
+    assert plan("e05a",4,4,128,16384)==13
+    rejects(lambda:plan("e05a",4,4,128,131072,True))
+    rejects(lambda:plan("e01",1,2,256,0))
+    for tag in SOURCES:
+        for d in (128,256):
+            for fp8 in ([False,True] if tag in ("e05b1","e05b","e06") else [False]):
+                step=tile(tag,d,fp8)
+                assert step == ((64 if d==128 else 32) if fp8 else
+                                (32 if d==128 and tag not in ("e01","e02","e03","e04") else 16))
+                for length in (1,15,16,17,31,32,33,63,64,65,2048,2049,8192,8193,131072):
+                    splits=plan(tag,4,4,d,length,fp8)
+                    assert 1 <= splits <= min(256,(length+step-1)//step)
+                    if tag in ("e05b1","e05b","e06"):
+                        assert splits==lab.plan(4,length,d,4,fp8)[1]
+    print("PASS  historical split policies and transition lengths")
+
+
 def check_fp8_layout():
     # Track the bytes supplied to B and the output elements returned in C.
     for D in (128,256):
@@ -217,7 +244,7 @@ def check_docs():
     refs=set()
     num=0
     for f in [root/'README.md',root/'practice/README.md',*docs.rglob("*.md"),
-              *(root/'src').glob('*/EVOLUTION.md')]:
+              *(root/'src').glob('*/EVOLUTION.md'),root/'src/flashdecoding/versions/history/README.md']:
         text=f.read_text()
         assert text.count('```')%2==0 and '\n@@' not in text,f
         for rel in re.findall(r'\]\(([^ )]+)\)',text):
@@ -251,6 +278,7 @@ if __name__=='__main__':
     if not __debug__:
         raise SystemExit('Use python without -O')
     check_lab()
+    check_fd_history()
     check_fp8_layout()
     from scripts.m3_schedule import check as check_schedules
     print("PASS  Split-KV intervals and inverse mapping",check_schedules())

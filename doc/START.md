@@ -6,6 +6,8 @@
 
 ![从一个具体查询头追到输出](images/path.svg)
 
+**第一次读 FlashDecoding**　打开 [E01 到 E06 实验课](../src/flashdecoding/versions/history/README.md)，依次回答三个问题。E01 和 E02 的同一个 K 元素由谁搬、谁读？E03 的 64 B 栈帧能否证明有 spill？E05a 同一行的两个半 warp 可以直接加分子，E05b 的不同 warp 为何要加权？
+
 推理主线从 [原始核白板推导](NAIVE.md) 开始。先追踪物理页 7 上的一列，再对照 [分段与草稿验证](../src/flashdecoding/EVOLUTION.md) 和 [寄存器旋转与写页](../src/fused_ops/EVOLUTION.md)。用 [M3 同输入实测](M3.md) 检查每个推断，区分页池格式、MMA 精度和计时窗口。
 
 训练主线先读 [v0 到 v2 的设计与反例](../src/flashattention/EVOLUTION.md)，再从 [同一批输入的实测](M2.md) 核对收益。后续章节中链接到顶层 forward.cu、backward.cu 的逐行走读保留 v0，用来对照新版的分工与同步变化。

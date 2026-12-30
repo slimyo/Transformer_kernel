@@ -7,7 +7,7 @@
 | 解码时谁复用 KV | [一头一块](../src/flashdecoding/versions/naive_e01/decode.cu) | [E06 整组共读](../src/flashdecoding/versions/v0_e06_paged_baseline/) | [v1 时间分给 warp](../src/flashdecoding/versions/v1_conflict_free_bf16_tc/scan.cuh) · [v2 动态分段](../src/flashdecoding/versions/v2_sm120_fp8_tc_mtp_varlen/schedule.cuh) |
 | 旋转时谁提供配对列 | [独立小核，经全局内存换手](../src/fused_ops/versions/naive_steps/steps.cu) | [一头一个 CTA，经共享内存](../src/fused_ops/versions/v0_block_smem_naive_fused/append.cu) | [一头一个 warp，寄存器互换](../src/fused_ops/versions/v1_warp_reg_zero_smem_paged_fp8/append.cu) |
 
-E01 依照早期实现 238d405 的分工重新编写，接入当前的参数检查和流。历史 E01–E04 采样可从[旧矩阵](DECODE_RESULTS.md)和[演进复盘](DECODE_OPT.md)追溯。这里的 E01、前处理小核都单独注册，换版本时不会误把它们当成 v0。
+本页逐行讲解 `naive_e01`，它依照早期提交 `238d405` 的分工重新编写，接入当前的参数检查和流。要看当年的实现，可并排打开 [E01 原件](../src/flashdecoding/versions/history/e01.cu) 与 [E02 到 E06 的变化](../src/flashdecoding/versions/history/README.md)。历史 E01–E04 采样可从[旧矩阵](DECODE_RESULTS.md)和[演进复盘](DECODE_OPT.md)追溯。这里的 E01、前处理小核都单独注册，换版本时不会误把它们当成 v0。
 
 ## 1　同一条 lane 的三种工作
 

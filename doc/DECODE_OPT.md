@@ -2,6 +2,8 @@
 
 [目录](START.md)　·　[顶层设计](DESIGN.md)　·　[v2 调度](../src/flashdecoding/versions/v2_sm120_fp8_tc_mtp_varlen/schedule.cuh)　·　[v0 核](../src/flashdecoding/flash_decoding_cute.cu)　·　[面试练习](INTERVIEW.md)
 
+如果要复原第一次优化，先读 [E01 → E06 源码实验课](../src/flashdecoding/versions/history/README.md)。本页从已经包含半 warp 点积和 FP8 MMA 的 v0 出发，再走到今天的 v2。
+
 选定主例 H。B=4、Hq=32、Hkv=4、D=128、L=131072、页长 16。每个请求的新位置有 32 个不同的 Q。下面依次解决读放大、并行度、线程分工和压缩，每步都要能解释上一步留下的代价。
 
 ## 1 从字节和计算量判断优先级
