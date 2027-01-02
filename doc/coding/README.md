@@ -28,7 +28,7 @@
 | FA-A02 | [FA04 · v0 反向与融合梯度](flashattention/FA04.md) | 只改变一条分数，用有限差分检查 dS | 29269 | 6759 | 18 |
 | FA-A03 | [FA05 · v1 前向流水](flashattention/FA05.md) | 用队列证明 wait 的最小保证 | 28778 | 6889 | 19 |
 | FA-A04 | [FA06 · v1 反向与 TMA](flashattention/FA06.md) | 让旧相位在第三次事务中暴露 | 31285 | 5805 | 14 |
-| FA-A05 | [FA07 · v2 因果配对与归并](flashattention/FA07.md) | 穷举三角形的每个格子 | 27158 | 6501 | 16 |
+| FA-A05 | [FA07 · v2 因果配对与归并](flashattention/FA07.md) | 穷举三角形的每个格子 | 57075 | 15360 | 26 |
 | FA-A06 | [FA08 · v2 宽头与变长 GQA](flashattention/FA08.md) | 在拼接批次中检查负的因果边界 | 30508 | 5841 | 14 |
 
 ### FlashDecoding
